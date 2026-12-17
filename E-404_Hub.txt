@@ -21,7 +21,166 @@ local Config = {
 	DragLocked = false,
 	Notifications = true,
 	UserScale = 1,
+	Language = "en",
 }
+
+local Translations = {
+	en = {
+		TabHome = "Home",
+		TabScripts = "Scripts",
+		TabGames = "Games",
+		TabSettings = "Settings",
+		TabCredits = "Credits",
+		CenterTitle = "★  Script Hub",
+		CommandTitle = "⚡  Command",
+		CommandPlaceholder = "Paste Lua or loadstring(...)...",
+		Execute = "▶   Execute",
+		CardExecute = "▶ Execute",
+		CardLoad = "Load",
+		Clear = "Clear",
+		Motto = "Make Your Own Way",
+		StatusReady = "Ready!",
+		StatusRunning = "Running...",
+		StatusExecuted = "Executed!",
+		StatusEmpty = "Empty Input!",
+		StatusCleared = "Cleared!",
+		StatusLoaderUnavailable = "Loader Unavailable",
+		StatusSyntaxError = "Syntax Error",
+		StatusRuntimeError = "Runtime Error",
+		StatusPressKey = "Press any key",
+		StatusCancelled = "Cancelled",
+		StatusPosReset = "Position Reset!",
+		ProfileId = "UserId: ",
+		ProfileAge = "Account Age: ",
+		Days = " days",
+		LoadingChar = "Loading...",
+		Module01Title = "Module Preset 01",
+		Module01Sub = "Quick Action • Custom Callback Slot",
+		Module02Title = "Module Preset 02",
+		Module02Sub = "Quick Action • Custom Callback Slot",
+		Module03Title = "Module Preset 03",
+		Module03Sub = "Quick Action • Custom Callback Slot",
+		Script01Title = "Template Script 01",
+		Script01Sub = "Load sample snippet into Command box",
+		Script02Title = "Template Script 02",
+		Script02Sub = "Load sample snippet into Command box",
+		Script03Title = "Template Script 03",
+		Script03Sub = "Load sample snippet into Command box",
+		UniversalTitle = "Universal Template",
+		UniversalSub = "Clean starter callback for any place",
+		Game01Title = "Game Module 01",
+		Game01Sub = "Connect your game-specific UI function",
+		Game02Title = "Game Module 02",
+		Game02Sub = "Connect your game-specific UI function",
+		Game03Title = "Game Module 03",
+		Game03Sub = "Connect your game-specific UI function",
+		GameAllTitle = "Universal Mode",
+		GameAllSub = "Compatible across all scenes",
+		SetAnimTitle = "UI Animations",
+		SetAnimSub = "Smooth transitions & button feedback",
+		SetNeonTitle = "Neon Border Flow",
+		SetNeonSub = "Animated cyan-blue-red border glow",
+		SetDragTitle = "Lock Window Drag",
+		SetDragSub = "Prevent accidental movement on screen",
+		SetNotifTitle = "Toast Notifications",
+		SetNotifSub = "Show popup alerts for menu actions",
+		SetKeyTitle = "Toggle Hotkey",
+		SetKeySub = "Click button then press a new key",
+		SetScaleTitle = "UI Scale",
+		SetScaleSub = "Adjust menu size or drag 4 corners",
+		SetResetTitle = "Reset Layout Position",
+		SetResetSub = "Center window, reset size & toggle",
+		ResetBtn = "Reset",
+		CredHubSub = "Base Menu",
+		CredInfoBtn = "Info",
+		CredCtrlTitle = "Menu Controls",
+		CredCtrlSub = "Drag 4 corners to resize or press hotkey",
+		CredOkBtn = "OK",
+		LangSwitchedTitle = "Language",
+		LangSwitchedMsg = "Switched to English",
+		LoadedMsg = "Loaded • Tap - to minimize or press ",
+	},
+	th = {
+		TabHome = "หน้าหลัก",
+		TabScripts = "สคริปต์",
+		TabGames = "เกม",
+		TabSettings = "ตั้งค่า",
+		TabCredits = "เครดิต",
+		CenterTitle = "★  ศูนย์รวมสคริปต์",
+		CommandTitle = "⚡  คำสั่ง",
+		CommandPlaceholder = "วางโค้ด Lua หรือ loadstring(...)...",
+		Execute = "▶   รันโค้ด",
+		CardExecute = "▶ รัน",
+		CardLoad = "โหลด",
+		Clear = "ล้าง",
+		Motto = "Make Your Own Way",
+		StatusReady = "พร้อมใช้งาน!",
+		StatusRunning = "กำลังรัน...",
+		StatusExecuted = "รันสำเร็จ!",
+		StatusEmpty = "ยังไม่ได้ใส่โค้ด!",
+		StatusCleared = "ล้างแล้ว!",
+		StatusLoaderUnavailable = "ไม่พบตัวรันโค้ด",
+		StatusSyntaxError = "โค้ดผิดรูปแบบ",
+		StatusRuntimeError = "รันผิดพลาด",
+		StatusPressKey = "กดปุ่มที่ต้องการ",
+		StatusCancelled = "ยกเลิกแล้ว",
+		StatusPosReset = "รีเซ็ตตำแหน่งแล้ว!",
+		ProfileId = "ไอดี: ",
+		ProfileAge = "อายุบัญชี: ",
+		Days = " วัน",
+		LoadingChar = "กำลังโหลด...",
+		Module01Title = "โมดูลพื้นฐาน 01",
+		Module01Sub = "ทางลัด • ช่องเชื่อมต่อฟังก์ชัน",
+		Module02Title = "โมดูลพื้นฐาน 02",
+		Module02Sub = "ทางลัด • ช่องเชื่อมต่อฟังก์ชัน",
+		Module03Title = "โมดูลพื้นฐาน 03",
+		Module03Sub = "ทางลัด • ช่องเชื่อมต่อฟังก์ชัน",
+		Script01Title = "สคริปต์ตัวอย่าง 01",
+		Script01Sub = "โหลดโค้ดตัวอย่างเข้าช่องคำสั่ง",
+		Script02Title = "สคริปต์ตัวอย่าง 02",
+		Script02Sub = "โหลดโค้ดตัวอย่างเข้าช่องคำสั่ง",
+		Script03Title = "สคริปต์ตัวอย่าง 03",
+		Script03Sub = "โหลดโค้ดตัวอย่างเข้าช่องคำสั่ง",
+		UniversalTitle = "เทมเพลตทั่วไป",
+		UniversalSub = "โครงสร้างพื้นฐานสำหรับทุกแมพ",
+		Game01Title = "โมดูลเกม 01",
+		Game01Sub = "เชื่อมต่อฟังก์ชันเฉพาะของเกม",
+		Game02Title = "โมดูลเกม 02",
+		Game02Sub = "เชื่อมต่อฟังก์ชันเฉพาะของเกม",
+		Game03Title = "โมดูลเกม 03",
+		Game03Sub = "เชื่อมต่อฟังก์ชันเฉพาะของเกม",
+		GameAllTitle = "โหมดทั่วไป",
+		GameAllSub = "ใช้งานได้กับทุกฉาก",
+		SetAnimTitle = "แอนิเมชันเมนู",
+		SetAnimSub = "เปิด-ปิดเอฟเฟกต์เคลื่อนไหวปุ่ม",
+		SetNeonTitle = "แสงขอบนีออน",
+		SetNeonSub = "แสงไล่สีฟ้า-น้ำเงิน-แดงรอบกรอบ",
+		SetDragTitle = "ล็อกการลากหน้าต่าง",
+		SetDragSub = "ป้องกันการเผลอลากหน้าต่างหลุดมือ",
+		SetNotifTitle = "แจ้งเตือนมุมจอ",
+		SetNotifSub = "แสดงกล่องแจ้งเตือนเมื่อกดคำสั่ง",
+		SetKeyTitle = "ปุ่มลัดเปิดปิดเมนู",
+		SetKeySub = "กดปุ่มแล้วกดคีย์บอร์ดเพื่อเปลี่ยน",
+		SetScaleTitle = "ขนาดเมนู",
+		SetScaleSub = "ปรับขนาดหรือลากเส้น 4 มุมเพื่อซูม",
+		SetResetTitle = "รีเซ็ตตำแหน่งและขนาด",
+		SetResetSub = "จัดกึ่งกลางหน้าต่างและขนาดเริ่มต้น",
+		ResetBtn = "รีเซ็ต",
+		CredHubSub = "เมนูพื้นฐาน",
+		CredInfoBtn = "ข้อมูล",
+		CredCtrlTitle = "การควบคุมเมนู",
+		CredCtrlSub = "ลากเส้น 4 มุมเพื่อย่อขยายหรือกดปุ่มลัด",
+		CredOkBtn = "ตกลง",
+		LangSwitchedTitle = "ภาษา",
+		LangSwitchedMsg = "เปลี่ยนเป็นภาษาไทยแล้ว",
+		LoadedMsg = "โหลดแล้ว • กด - เพื่อย่อหรือกด ",
+	},
+}
+
+local function tr(key)
+	local pack = Translations[Config.Language] or Translations.en
+	return pack[key] or Translations.en[key] or key
+end
 
 local HubCallbacks = {
 	OnExecute = function(inputText)
@@ -209,17 +368,23 @@ local ScreenGui = make("ScreenGui", {
 	Name = "E404HubMenu",
 	ResetOnSpawn = false,
 	IgnoreGuiInset = true,
+	AutoLocalize = false,
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 }, PlayerGui)
 
 local isDestroyed = false
 local Connections = {}
+local LocaleListeners = {}
 
 local function trackConn(conn)
 	if conn then
 		table.insert(Connections, conn)
 	end
 	return conn
+end
+
+local function onLocale(fn)
+	table.insert(LocaleListeners, fn)
 end
 
 local ToastContainer = make("Frame", {
@@ -363,6 +528,7 @@ local ToggleScale = make("UIScale", { Scale = 1 }, ToggleButton)
 
 local MAIN_WIDTH = 740
 local MAIN_HEIGHT = 424
+local CORE_TOP_SAFE = 52
 
 local MainFrame = make("Frame", {
 	Name = "MainFrame",
@@ -378,7 +544,6 @@ corner(MainFrame, 14)
 addNeonBorder(MainFrame, 2, 20)
 
 local MainUIScale = make("UIScale", { Scale = 1 }, MainFrame)
-local isMaximized = false
 local targetBaseScale = 1
 
 local function getViewportSize()
@@ -389,15 +554,25 @@ local function getViewportSize()
 	return Vector2.new(1280, 720)
 end
 
-local function clampMainFramePosition(desiredPos)
+local function getScaleBounds()
 	local vp = getViewportSize()
-	local absSize = MainFrame.AbsoluteSize
-	local w = absSize.X > 0 and absSize.X or (MAIN_WIDTH * MainUIScale.Scale)
-	local h = absSize.Y > 0 and absSize.Y or (MAIN_HEIGHT * MainUIScale.Scale)
+	local maxW = math.max(360, vp.X * 0.94)
+	local maxH = math.max(240, vp.Y - CORE_TOP_SAFE - 18)
+	local fitBase = math.min(1, maxW / MAIN_WIDTH, (vp.Y * 0.80) / MAIN_HEIGHT)
+	local minScale = math.max(0.52, math.min(fitBase * 0.78, 0.62))
+	local maxScale = math.clamp(math.min(1.38, maxW / MAIN_WIDTH, maxH / MAIN_HEIGHT), minScale, 1.38)
+	return fitBase, minScale, maxScale
+end
+
+local function clampMainFramePosition(desiredPos, overrideScale)
+	local vp = getViewportSize()
+	local scale = overrideScale or MainUIScale.Scale
+	local w = MAIN_WIDTH * scale
+	local h = MAIN_HEIGHT * scale
 	local anchor = MainFrame.AnchorPoint
 
 	local grabX = math.min(52, w * 0.5)
-	local grabBottom = math.max(36, math.min(50 * MainUIScale.Scale, h * 0.5))
+	local grabBottom = math.max(36, math.min(50 * scale, h * 0.5))
 
 	local minX = grabX - w * (1 - anchor.X)
 	local maxX = vp.X - grabX + w * anchor.X
@@ -433,24 +608,30 @@ local function clampTogglePosition(desiredPos)
 	return UDim2.fromOffset(clampedX, clampedY)
 end
 
+local function placeCenteredSafe()
+	local vp = getViewportSize()
+	local h = MAIN_HEIGHT * targetBaseScale
+	local centerX = vp.X * 0.5
+	local centerY = vp.Y * 0.5
+	if centerY - h * 0.5 < CORE_TOP_SAFE and vp.Y > h + CORE_TOP_SAFE + 8 then
+		centerY = CORE_TOP_SAFE + h * 0.5 + 4
+	end
+	MainFrame.Position = clampMainFramePosition(UDim2.fromOffset(centerX, centerY), targetBaseScale)
+end
+
 local function updateScale()
 	if isDestroyed then
 		return
 	end
-	local vp = getViewportSize()
-	local maxW = vp.X * 0.93
-	local maxH = vp.Y * 0.88
-	local fit = math.min(1, maxW / MAIN_WIDTH, maxH / MAIN_HEIGHT)
-	if isMaximized then
-		fit = math.min(1.25, maxW / MAIN_WIDTH, maxH / MAIN_HEIGHT)
-	end
-	targetBaseScale = math.clamp(fit * Config.UserScale, 0.45, 1.35)
+	local fitBase, minScale, maxScale = getScaleBounds()
+	targetBaseScale = math.clamp(fitBase * Config.UserScale, minScale, maxScale)
 	MainUIScale.Scale = targetBaseScale
-	MainFrame.Position = clampMainFramePosition(MainFrame.Position)
+	MainFrame.Position = clampMainFramePosition(MainFrame.Position, targetBaseScale)
 	ToggleButton.Position = clampTogglePosition(ToggleButton.Position)
 end
 
 updateScale()
+placeCenteredSafe()
 if workspace.CurrentCamera then
 	trackConn(workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale))
 end
@@ -518,8 +699,8 @@ make("TextLabel", {
 }, TopBar)
 
 local WindowControls = make("Frame", {
-	Size = UDim2.fromOffset(96, 28),
-	Position = UDim2.new(1, -106, 0.5, -14),
+	Size = UDim2.fromOffset(108, 28),
+	Position = UDim2.new(1, -118, 0.5, -14),
 	BackgroundTransparency = 1,
 	ZIndex = 13,
 }, TopBar)
@@ -530,13 +711,13 @@ make("UIListLayout", {
 	Padding = UDim.new(0, 6),
 }, WindowControls)
 
-local function makeWindowButton(symbol, bg, hoverBg, fg)
+local function makeWindowButton(symbol, bg, hoverBg, fg, width)
 	local btn = make("TextButton", {
-		Size = UDim2.fromOffset(28, 28),
+		Size = UDim2.fromOffset(width or 28, 28),
 		BackgroundColor3 = bg,
 		Text = symbol,
 		Font = Enum.Font.GothamBold,
-		TextSize = 13,
+		TextSize = 12,
 		TextColor3 = fg,
 		AutoButtonColor = false,
 		ZIndex = 14,
@@ -554,9 +735,9 @@ local function makeWindowButton(symbol, bg, hoverBg, fg)
 	return btn
 end
 
-local MinBtn = makeWindowButton("-", Theme.BgCard, Theme.BgCardHover, Theme.Text)
-local MaxBtn = makeWindowButton("□", Theme.BgCard, Theme.BgCardHover, Theme.Text)
-local CloseBtn = makeWindowButton("X", Color3.fromRGB(48, 16, 26), Color3.fromRGB(85, 22, 38), Theme.Red)
+local MinBtn = makeWindowButton("-", Theme.BgCard, Theme.BgCardHover, Theme.Text, 28)
+local LangBtn = makeWindowButton("EN", Theme.BgCard, Theme.BgCardHover, Theme.Cyan, 36)
+local CloseBtn = makeWindowButton("X", Color3.fromRGB(48, 16, 26), Color3.fromRGB(85, 22, 38), Theme.Red, 28)
 
 local Body = make("Frame", {
 	Name = "Body",
@@ -576,7 +757,7 @@ corner(Sidebar, 10)
 stroke(Sidebar, Theme.Border, 1)
 
 local TabButtonsHolder = make("Frame", {
-	Size = UDim2.new(1, -16, 1, -76),
+	Size = UDim2.new(1, -16, 1, -70),
 	Position = UDim2.new(0, 8, 0, 8),
 	BackgroundTransparency = 1,
 	ZIndex = 14,
@@ -588,8 +769,8 @@ make("UIListLayout", {
 }, TabButtonsHolder)
 
 local SidebarBrand = make("Frame", {
-	Size = UDim2.new(1, -16, 0, 52),
-	Position = UDim2.new(0, 8, 1, -60),
+	Size = UDim2.new(1, -16, 0, 44),
+	Position = UDim2.new(0, 8, 1, -52),
 	BackgroundColor3 = Theme.BgCard,
 	ZIndex = 13,
 }, Sidebar)
@@ -597,24 +778,12 @@ corner(SidebarBrand, 8)
 stroke(SidebarBrand, Theme.Border, 1, 0.35)
 
 make("TextLabel", {
-	Size = UDim2.new(1, 0, 0, 20),
-	Position = UDim2.new(0, 0, 0, 7),
+	Size = UDim2.fromScale(1, 1),
 	BackgroundTransparency = 1,
 	Text = "E-404 Hub",
 	Font = Enum.Font.GothamBlack,
 	TextSize = 14,
 	TextColor3 = Theme.Cyan,
-	ZIndex = 14,
-}, SidebarBrand)
-
-make("TextLabel", {
-	Size = UDim2.new(1, 0, 0, 15),
-	Position = UDim2.new(0, 0, 0, 29),
-	BackgroundTransparency = 1,
-	Text = "v1.0",
-	Font = Enum.Font.Gotham,
-	TextSize = 11,
-	TextColor3 = Theme.SubText,
 	ZIndex = 14,
 }, SidebarBrand)
 
@@ -634,15 +803,16 @@ local CenterTop = make("Frame", {
 	ZIndex = 13,
 }, CenterPanel)
 
-make("TextLabel", {
-	Size = UDim2.new(1, -24, 1, 0),
+local CenterTitleLabel = make("TextLabel", {
+	Size = UDim2.new(1, -124, 1, 0),
 	Position = UDim2.new(0, 14, 0, 0),
 	BackgroundTransparency = 1,
-	Text = "★  Script Hub",
+	Text = tr("CenterTitle"),
 	Font = Enum.Font.GothamBold,
 	TextSize = 14,
 	TextXAlignment = Enum.TextXAlignment.Left,
 	TextColor3 = Theme.Text,
+	TextTruncate = Enum.TextTruncate.AtEnd,
 	ZIndex = 14,
 }, CenterTop)
 
@@ -650,7 +820,7 @@ local CenterSubBadge = make("TextLabel", {
 	Size = UDim2.new(0, 110, 1, 0),
 	Position = UDim2.new(1, -122, 0, 0),
 	BackgroundTransparency = 1,
-	Text = "Home",
+	Text = tr("TabHome"),
 	Font = Enum.Font.GothamMedium,
 	TextSize = 11,
 	TextXAlignment = Enum.TextXAlignment.Right,
@@ -684,11 +854,11 @@ local RightPanel = make("Frame", {
 corner(RightPanel, 10)
 stroke(RightPanel, Theme.Border, 1)
 
-make("TextLabel", {
+local CommandHeaderLabel = make("TextLabel", {
 	Size = UDim2.new(1, -20, 0, 38),
 	Position = UDim2.new(0, 12, 0, 0),
 	BackgroundTransparency = 1,
-	Text = "⚡  Command",
+	Text = tr("CommandTitle"),
 	Font = Enum.Font.GothamBold,
 	TextSize = 14,
 	TextXAlignment = Enum.TextXAlignment.Left,
@@ -731,7 +901,7 @@ local CodeInput = make("TextBox", {
 	Size = UDim2.new(1, -8, 0, 180),
 	Position = UDim2.fromOffset(4, 2),
 	BackgroundTransparency = 1,
-	PlaceholderText = "Paste Lua or loadstring(...)...",
+	PlaceholderText = tr("CommandPlaceholder"),
 	PlaceholderColor3 = Theme.SubText,
 	Text = "",
 	Font = Enum.Font.Code,
@@ -767,7 +937,7 @@ local ExecuteBtn = make("TextButton", {
 	Size = UDim2.new(1, -20, 0, 36),
 	Position = UDim2.new(0, 10, 1, -118),
 	BackgroundColor3 = Theme.Blue,
-	Text = "▶   Execute",
+	Text = tr("Execute"),
 	Font = Enum.Font.GothamBold,
 	TextSize = 13,
 	TextColor3 = Theme.Text,
@@ -796,7 +966,7 @@ local ClearBtn = make("TextButton", {
 	Size = UDim2.new(1, -20, 0, 30),
 	Position = UDim2.new(0, 10, 1, -76),
 	BackgroundColor3 = Theme.BgCard,
-	Text = "Clear",
+	Text = tr("Clear"),
 	Font = Enum.Font.GothamMedium,
 	TextSize = 12,
 	TextColor3 = Theme.Text,
@@ -832,11 +1002,14 @@ local StatusDot = make("Frame", {
 }, StatusBox)
 corner(StatusDot, 4)
 
+local lastStatusKey = "StatusReady"
+local lastStatusCustom = nil
+
 local StatusLabel = make("TextLabel", {
 	Size = UDim2.new(1, -28, 1, 0),
 	Position = UDim2.new(0, 24, 0, 0),
 	BackgroundTransparency = 1,
-	Text = "Status : Ready!",
+	Text = "Status : " .. tr("StatusReady"),
 	Font = Enum.Font.GothamMedium,
 	TextSize = 11,
 	TextXAlignment = Enum.TextXAlignment.Left,
@@ -845,12 +1018,28 @@ local StatusLabel = make("TextLabel", {
 	ZIndex = 14,
 }, StatusBox)
 
-local function setStatus(message, color)
+local function setStatusKey(key, color, suffix)
 	if isDestroyed then
 		return
 	end
+	lastStatusKey = key
+	lastStatusCustom = suffix
 	local c = color or Theme.Green
-	StatusLabel.Text = "Status : " .. message
+	local prefix = Config.Language == "th" and "สถานะ : " or "Status : "
+	StatusLabel.Text = prefix .. tr(key) .. (suffix or "")
+	StatusLabel.TextColor3 = c
+	StatusDot.BackgroundColor3 = c
+end
+
+local function setStatusRaw(message, color)
+	if isDestroyed then
+		return
+	end
+	lastStatusKey = nil
+	lastStatusCustom = message
+	local c = color or Theme.Green
+	local prefix = Config.Language == "th" and "สถานะ : " or "Status : "
+	StatusLabel.Text = prefix .. message
 	StatusLabel.TextColor3 = c
 	StatusDot.BackgroundColor3 = c
 end
@@ -994,7 +1183,10 @@ local function selectTab(name)
 		return
 	end
 	CurrentTab = name
-	CenterSubBadge.Text = name
+	local tabData = Tabs[name]
+	if tabData then
+		CenterSubBadge.Text = tr(tabData.LabelKey)
+	end
 
 	for tabName, data in pairs(Tabs) do
 		local active = (tabName == name)
@@ -1013,7 +1205,7 @@ local function selectTab(name)
 	end
 end
 
-local function addTab(name, icon)
+local function addTab(name, icon, labelKey)
 	TabOrder = TabOrder + 1
 	local orderIndex = TabOrder
 
@@ -1032,7 +1224,7 @@ local function addTab(name, icon)
 		Size = UDim2.new(1, -20, 1, 0),
 		Position = UDim2.new(0, 12, 0, 0),
 		BackgroundTransparency = 1,
-		Text = icon .. "   " .. name,
+		Text = icon .. "   " .. tr(labelKey),
 		Font = Enum.Font.GothamMedium,
 		TextSize = 13,
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -1040,11 +1232,19 @@ local function addTab(name, icon)
 		ZIndex = 16,
 	}, btn)
 
+	onLocale(function()
+		lbl.Text = icon .. "   " .. tr(labelKey)
+		if CurrentTab == name then
+			CenterSubBadge.Text = tr(labelKey)
+		end
+	end)
+
 	local page = createPage(name)
 	Tabs[name] = {
 		Button = btn,
 		Stroke = st,
 		Label = lbl,
+		LabelKey = labelKey,
 		Page = page,
 		Order = orderIndex,
 	}
@@ -1071,7 +1271,195 @@ local function addTab(name, icon)
 end
 
 local cardOrder = 0
-local function addActionCard(parent, iconText, accentColor, title, subtitle, buttonText, onClick)
+local function addCharacterProfileCard(parent)
+	cardOrder = cardOrder + 1
+	local card = make("Frame", {
+		Size = UDim2.new(1, 0, 0, 108),
+		BackgroundColor3 = Theme.BgCard,
+		LayoutOrder = cardOrder,
+		ZIndex = 15,
+	}, parent)
+	corner(card, 10)
+	stroke(card, Theme.Border, 1)
+
+	local charBox = make("Frame", {
+		Size = UDim2.fromOffset(88, 88),
+		Position = UDim2.new(0, 10, 0.5, -44),
+		BackgroundColor3 = Theme.BgInput,
+		ClipsDescendants = true,
+		ZIndex = 16,
+	}, card)
+	corner(charBox, 9)
+	stroke(charBox, Theme.Cyan, 1.2, 0.3)
+
+	local thumbFallback = make("ImageLabel", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		ScaleType = Enum.ScaleType.Fit,
+		Image = "",
+		ZIndex = 17,
+	}, charBox)
+
+	local viewport = make("ViewportFrame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Ambient = Color3.fromRGB(205, 215, 235),
+		LightColor = Color3.fromRGB(255, 255, 255),
+		LightDirection = Vector3.new(-1, -1, -1),
+		ZIndex = 18,
+	}, charBox)
+
+	local worldModel = make("WorldModel", {}, viewport)
+	local vpCamera = make("Camera", {
+		FieldOfView = 36,
+	}, viewport)
+	viewport.CurrentCamera = vpCamera
+
+	local focusPoint = Vector3.new(0, 0, 0)
+	local camDistance = 5.4
+	local camHeight = 0.65
+
+	local function buildCharacterModel(char)
+		if isDestroyed or not char then
+			return
+		end
+		for _, child in ipairs(worldModel:GetChildren()) do
+			child:Destroy()
+		end
+
+		task.wait(0.15)
+		if isDestroyed or not char.Parent then
+			return
+		end
+
+		local prevArchivable = char.Archivable
+		char.Archivable = true
+		local okClone, clone = pcall(function()
+			return char:Clone()
+		end)
+		char.Archivable = prevArchivable
+		if not okClone or not clone then
+			return
+		end
+
+		for _, desc in ipairs(clone:GetDescendants()) do
+			if desc:IsA("Script") or desc:IsA("LocalScript") or desc:IsA("Sound") or desc:IsA("ForceField") then
+				desc:Destroy()
+			elseif desc:IsA("BasePart") then
+				desc.Anchored = true
+			elseif desc:IsA("Humanoid") then
+				desc.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+			end
+		end
+
+		clone.Parent = worldModel
+		clone:PivotTo(CFrame.new(0, 0, 0))
+
+		local newCf, newSize = clone:GetBoundingBox()
+		focusPoint = newCf.Position + Vector3.new(0, newSize.Y * 0.06, 0)
+		local maxDim = math.max(newSize.X, newSize.Y, newSize.Z, 4)
+		camDistance = maxDim * 1.25
+		camHeight = newSize.Y * 0.12
+		thumbFallback.Visible = false
+	end
+
+	task.spawn(function()
+		local okThumb, thumbUrl = pcall(function()
+			return Players:GetUserThumbnailAsync(
+				LocalPlayer.UserId,
+				Enum.ThumbnailType.HeadShot,
+				Enum.ThumbnailSize.Size150x150
+			)
+		end)
+		if okThumb and type(thumbUrl) == "string" and not isDestroyed then
+			thumbFallback.Image = thumbUrl
+		end
+
+		local char = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+		buildCharacterModel(char)
+	end)
+
+	trackConn(LocalPlayer.CharacterAdded:Connect(function(newChar)
+		task.spawn(function()
+			buildCharacterModel(newChar)
+		end)
+	end))
+
+	local spinAngle = 0
+	trackConn(RunService.RenderStepped:Connect(function(dt)
+		if isDestroyed or not MainFrame.Visible or not card.Visible then
+			return
+		end
+		spinAngle = (spinAngle + dt * 0.85) % (math.pi * 2)
+		local camPos = focusPoint + Vector3.new(
+			math.sin(spinAngle) * camDistance,
+			camHeight,
+			math.cos(spinAngle) * camDistance
+		)
+		vpCamera.CFrame = CFrame.lookAt(camPos, focusPoint)
+	end))
+
+	make("TextLabel", {
+		Size = UDim2.new(1, -118, 0, 22),
+		Position = UDim2.new(0, 108, 0, 12),
+		BackgroundTransparency = 1,
+		Text = LocalPlayer.DisplayName,
+		Font = Enum.Font.GothamBold,
+		TextSize = 15,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextColor3 = Theme.Text,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		ZIndex = 16,
+	}, card)
+
+	make("TextLabel", {
+		Size = UDim2.new(1, -118, 0, 18),
+		Position = UDim2.new(0, 108, 0, 35),
+		BackgroundTransparency = 1,
+		Text = "@" .. LocalPlayer.Name,
+		Font = Enum.Font.GothamMedium,
+		TextSize = 12,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextColor3 = Theme.Cyan,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		ZIndex = 16,
+	}, card)
+
+	local idLabel = make("TextLabel", {
+		Size = UDim2.new(1, -118, 0, 16),
+		Position = UDim2.new(0, 108, 0, 58),
+		BackgroundTransparency = 1,
+		Text = tr("ProfileId") .. tostring(LocalPlayer.UserId),
+		Font = Enum.Font.Gotham,
+		TextSize = 11,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextColor3 = Theme.SubText,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		ZIndex = 16,
+	}, card)
+
+	local ageLabel = make("TextLabel", {
+		Size = UDim2.new(1, -118, 0, 16),
+		Position = UDim2.new(0, 108, 0, 76),
+		BackgroundTransparency = 1,
+		Text = tr("ProfileAge") .. tostring(LocalPlayer.AccountAge) .. tr("Days"),
+		Font = Enum.Font.Gotham,
+		TextSize = 11,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextColor3 = Theme.SubText,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		ZIndex = 16,
+	}, card)
+
+	onLocale(function()
+		idLabel.Text = tr("ProfileId") .. tostring(LocalPlayer.UserId)
+		ageLabel.Text = tr("ProfileAge") .. tostring(LocalPlayer.AccountAge) .. tr("Days")
+	end)
+
+	return card
+end
+
+local function addActionCard(parent, iconText, accentColor, titleKey, subtitleKey, buttonKey, onClick)
 	cardOrder = cardOrder + 1
 	local card = make("Frame", {
 		Size = UDim2.new(1, 0, 0, 62),
@@ -1101,11 +1489,11 @@ local function addActionCard(parent, iconText, accentColor, title, subtitle, but
 		ZIndex = 17,
 	}, iconBox)
 
-	make("TextLabel", {
+	local titleLbl = make("TextLabel", {
 		Size = UDim2.new(1, -152, 0, 20),
 		Position = UDim2.new(0, 60, 0, 11),
 		BackgroundTransparency = 1,
-		Text = title,
+		Text = tr(titleKey),
 		Font = Enum.Font.GothamBold,
 		TextSize = 13,
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -1114,11 +1502,11 @@ local function addActionCard(parent, iconText, accentColor, title, subtitle, but
 		ZIndex = 16,
 	}, card)
 
-	make("TextLabel", {
+	local subLbl = make("TextLabel", {
 		Size = UDim2.new(1, -152, 0, 16),
 		Position = UDim2.new(0, 60, 0, 33),
 		BackgroundTransparency = 1,
-		Text = subtitle,
+		Text = tr(subtitleKey),
 		Font = Enum.Font.Gotham,
 		TextSize = 11,
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -1131,7 +1519,7 @@ local function addActionCard(parent, iconText, accentColor, title, subtitle, but
 		Size = UDim2.fromOffset(82, 32),
 		Position = UDim2.new(1, -92, 0.5, -16),
 		BackgroundColor3 = Theme.Blue,
-		Text = buttonText or "Execute",
+		Text = buttonKey and tr(buttonKey) or tr("CardExecute"),
 		Font = Enum.Font.GothamBold,
 		TextSize = 12,
 		TextColor3 = Theme.Text,
@@ -1141,6 +1529,14 @@ local function addActionCard(parent, iconText, accentColor, title, subtitle, but
 	corner(btn, 7)
 	addButtonGradient(btn)
 	local bScale = make("UIScale", { Scale = 1 }, btn)
+
+	onLocale(function()
+		titleLbl.Text = tr(titleKey)
+		subLbl.Text = tr(subtitleKey)
+		if buttonKey then
+			btn.Text = tr(buttonKey)
+		end
+	end)
 
 	card.MouseEnter:Connect(function()
 		playTween(card, 0.14, nil, nil, { BackgroundColor3 = Theme.BgCardHover })
@@ -1165,7 +1561,7 @@ local function addActionCard(parent, iconText, accentColor, title, subtitle, but
 	return card, btn
 end
 
-local function addToggleCard(parent, title, subtitle, initialState, onChanged)
+local function addToggleCard(parent, titleKey, subtitleKey, initialState, onChanged)
 	cardOrder = cardOrder + 1
 	local state = initialState
 
@@ -1178,29 +1574,36 @@ local function addToggleCard(parent, title, subtitle, initialState, onChanged)
 	corner(card, 10)
 	stroke(card, Theme.Border, 1)
 
-	make("TextLabel", {
+	local titleLbl = make("TextLabel", {
 		Size = UDim2.new(1, -84, 0, 20),
 		Position = UDim2.new(0, 14, 0, 9),
 		BackgroundTransparency = 1,
-		Text = title,
+		Text = tr(titleKey),
 		Font = Enum.Font.GothamBold,
 		TextSize = 13,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextColor3 = Theme.Text,
+		TextTruncate = Enum.TextTruncate.AtEnd,
 		ZIndex = 16,
 	}, card)
 
-	make("TextLabel", {
+	local subLbl = make("TextLabel", {
 		Size = UDim2.new(1, -84, 0, 16),
 		Position = UDim2.new(0, 14, 0, 30),
 		BackgroundTransparency = 1,
-		Text = subtitle,
+		Text = tr(subtitleKey),
 		Font = Enum.Font.Gotham,
 		TextSize = 11,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextColor3 = Theme.SubText,
+		TextTruncate = Enum.TextTruncate.AtEnd,
 		ZIndex = 16,
 	}, card)
+
+	onLocale(function()
+		titleLbl.Text = tr(titleKey)
+		subLbl.Text = tr(subtitleKey)
+	end)
 
 	local track = make("TextButton", {
 		Size = UDim2.fromOffset(48, 24),
@@ -1237,134 +1640,161 @@ local function addToggleCard(parent, title, subtitle, initialState, onChanged)
 	return card
 end
 
-local HomePage = addTab("Home", "🏠")
-local ScriptsPage = addTab("Scripts", "</>")
-local GamesPage = addTab("Games", "🎮")
-local SettingsPage = addTab("Settings", "⚙")
-local CreditsPage = addTab("Credits", "ℹ")
+local HomePage = addTab("Home", "🏠", "TabHome")
+local ScriptsPage = addTab("Scripts", "</>", "TabScripts")
+local GamesPage = addTab("Games", "🎮", "TabGames")
+local SettingsPage = addTab("Settings", "⚙", "TabSettings")
+local CreditsPage = addTab("Credits", "ℹ", "TabCredits")
 
-addActionCard(HomePage, "E4", Theme.Cyan, "E-404 Hub", "Base Menu Ready", "▶ Test", function()
-	setStatus("Ready!", Theme.Green)
-	notify("E-404 Hub", "Menu Ready", Theme.Cyan)
-end)
+addCharacterProfileCard(HomePage)
 
-addActionCard(HomePage, "M1", Theme.Blue, "Module Preset 01", "Quick Action • Custom Callback Slot", "▶ Execute", function()
+addActionCard(HomePage, "M1", Theme.Blue, "Module01Title", "Module01Sub", "CardExecute", function()
 	HubCallbacks.OnModuleAction("Module Preset 01")
-	setStatus("Module 01 Active", Theme.Cyan)
+	setStatusRaw("Module 01 Active", Theme.Cyan)
 	notify("Module 01", "Callback executed", Theme.Blue)
 end)
 
-addActionCard(HomePage, "M2", Theme.Cyan, "Module Preset 02", "Quick Action • Custom Callback Slot", "▶ Execute", function()
+addActionCard(HomePage, "M2", Theme.Cyan, "Module02Title", "Module02Sub", "CardExecute", function()
 	HubCallbacks.OnModuleAction("Module Preset 02")
-	setStatus("Module 02 Active", Theme.Cyan)
+	setStatusRaw("Module 02 Active", Theme.Cyan)
 	notify("Module 02", "Callback executed", Theme.Cyan)
 end)
 
-addActionCard(HomePage, "M3", Theme.Red, "Module Preset 03", "Quick Action • Custom Callback Slot", "▶ Execute", function()
+addActionCard(HomePage, "M3", Theme.Red, "Module03Title", "Module03Sub", "CardExecute", function()
 	HubCallbacks.OnModuleAction("Module Preset 03")
-	setStatus("Module 03 Active", Theme.Cyan)
+	setStatusRaw("Module 03 Active", Theme.Cyan)
 	notify("Module 03", "Callback executed", Theme.Red)
 end)
 
-addActionCard(ScriptsPage, "S1", Theme.Cyan, "Template Script 01", "Load sample snippet into Command box", "Load", function()
+addActionCard(ScriptsPage, "S1", Theme.Cyan, "Script01Title", "Script01Sub", "CardLoad", function()
 	CodeInput.Text = "print('E-404 Hub Template 01')"
-	setStatus("Loaded Template 01", Theme.Cyan)
+	setStatusRaw("Loaded Template 01", Theme.Cyan)
 	notify("Scripts", "Template 01 loaded", Theme.Cyan)
 end)
 
-addActionCard(ScriptsPage, "S2", Theme.Blue, "Template Script 02", "Load sample snippet into Command box", "Load", function()
+addActionCard(ScriptsPage, "S2", Theme.Blue, "Script02Title", "Script02Sub", "CardLoad", function()
 	CodeInput.Text = "print('E-404 Hub Template 02')"
-	setStatus("Loaded Template 02", Theme.Cyan)
+	setStatusRaw("Loaded Template 02", Theme.Cyan)
 	notify("Scripts", "Template 02 loaded", Theme.Blue)
 end)
 
-addActionCard(ScriptsPage, "S3", Theme.Red, "Template Script 03", "Load sample snippet into Command box", "Load", function()
+addActionCard(ScriptsPage, "S3", Theme.Red, "Script03Title", "Script03Sub", "CardLoad", function()
 	CodeInput.Text = "print('E-404 Hub Template 03')"
-	setStatus("Loaded Template 03", Theme.Cyan)
+	setStatusRaw("Loaded Template 03", Theme.Cyan)
 	notify("Scripts", "Template 03 loaded", Theme.Red)
 end)
 
-addActionCard(ScriptsPage, "UN", Theme.Green, "Universal Template", "Clean starter callback for any place", "▶ Execute", function()
+addActionCard(ScriptsPage, "UN", Theme.Green, "UniversalTitle", "UniversalSub", "CardExecute", function()
 	HubCallbacks.OnModuleAction("Universal Template")
-	setStatus("Universal Active", Theme.Green)
+	setStatusRaw("Universal Active", Theme.Green)
 	notify("Universal", "Template callback triggered", Theme.Green)
 end)
 
-addActionCard(GamesPage, "G1", Theme.Cyan, "Game Module 01", "Connect your game-specific UI function", "▶ Execute", function()
+addActionCard(GamesPage, "G1", Theme.Cyan, "Game01Title", "Game01Sub", "CardExecute", function()
 	HubCallbacks.OnModuleAction("Game Module 01")
-	setStatus("Game 01 Ready", Theme.Green)
+	setStatusRaw("Game 01 Ready", Theme.Green)
 	notify("Games", "Game Module 01 triggered", Theme.Cyan)
 end)
 
-addActionCard(GamesPage, "G2", Theme.Blue, "Game Module 02", "Connect your game-specific UI function", "▶ Execute", function()
+addActionCard(GamesPage, "G2", Theme.Blue, "Game02Title", "Game02Sub", "CardExecute", function()
 	HubCallbacks.OnModuleAction("Game Module 02")
-	setStatus("Game 02 Ready", Theme.Green)
+	setStatusRaw("Game 02 Ready", Theme.Green)
 	notify("Games", "Game Module 02 triggered", Theme.Blue)
 end)
 
-addActionCard(GamesPage, "G3", Theme.Red, "Game Module 03", "Connect your game-specific UI function", "▶ Execute", function()
+addActionCard(GamesPage, "G3", Theme.Red, "Game03Title", "Game03Sub", "CardExecute", function()
 	HubCallbacks.OnModuleAction("Game Module 03")
-	setStatus("Game 03 Ready", Theme.Green)
+	setStatusRaw("Game 03 Ready", Theme.Green)
 	notify("Games", "Game Module 03 triggered", Theme.Red)
 end)
 
-addActionCard(GamesPage, "AL", Theme.Green, "Universal Mode", "Compatible across all scenes", "▶ Execute", function()
+addActionCard(GamesPage, "AL", Theme.Green, "GameAllTitle", "GameAllSub", "CardExecute", function()
 	HubCallbacks.OnModuleAction("Universal Mode")
-	setStatus("Universal Mode Ready", Theme.Green)
+	setStatusRaw("Universal Mode Ready", Theme.Green)
 	notify("Games", "Universal mode active", Theme.Green)
 end)
 
-addToggleCard(SettingsPage, "UI Animations", "Smooth transitions & button feedback", true, function(val)
+addToggleCard(SettingsPage, "SetAnimTitle", "SetAnimSub", true, function(val)
 	Config.Animations = val
 end)
 
-addToggleCard(SettingsPage, "Neon Border Flow", "Animated cyan-blue-red border glow", true, function(val)
+addToggleCard(SettingsPage, "SetNeonTitle", "SetNeonSub", true, function(val)
 	Config.NeonFlow = val
 end)
 
-addToggleCard(SettingsPage, "Lock Window Drag", "Prevent accidental movement on screen", false, function(val)
+addToggleCard(SettingsPage, "SetDragTitle", "SetDragSub", false, function(val)
 	Config.DragLocked = val
 end)
 
-addToggleCard(SettingsPage, "Toast Notifications", "Show popup alerts for menu actions", true, function(val)
+addToggleCard(SettingsPage, "SetNotifTitle", "SetNotifSub", true, function(val)
 	Config.Notifications = val
 end)
 
 local isCapturingKey = false
-local _, KeybindBtn = addActionCard(SettingsPage, "KB", Theme.Cyan, "Toggle Hotkey", "Click button then press a new key", Config.ToggleKey.Name, nil)
+local _, KeybindBtn = addActionCard(SettingsPage, "KB", Theme.Cyan, "SetKeyTitle", "SetKeySub", nil, nil)
+KeybindBtn.Text = Config.ToggleKey.Name
 KeybindBtn.MouseButton1Click:Connect(function()
 	if isCapturingKey then
 		return
 	end
 	isCapturingKey = true
 	KeybindBtn.Text = "..."
-	setStatus("Press any key", Theme.Amber)
+	setStatusKey("StatusPressKey", Theme.Amber)
 end)
 
 local ScaleOptions = { 0.85, 1, 1.15, 1.25 }
 local ScaleIndex = 2
-local _, ScaleBtn = addActionCard(SettingsPage, "SC", Theme.Blue, "UI Scale", "Adjust menu size for your screen", "1.0x", nil)
+local _, ScaleBtn = addActionCard(SettingsPage, "SC", Theme.Blue, "SetScaleTitle", "SetScaleSub", nil, nil)
+ScaleBtn.Text = "1.0x"
 ScaleBtn.MouseButton1Click:Connect(function()
 	ScaleIndex = (ScaleIndex % #ScaleOptions) + 1
 	Config.UserScale = ScaleOptions[ScaleIndex]
-	ScaleBtn.Text = tostring(Config.UserScale) .. "x"
+	ScaleBtn.Text = string.format("%.2gx", Config.UserScale)
 	updateScale()
-	setStatus("Scale " .. tostring(Config.UserScale) .. "x", Theme.Cyan)
+	setStatusRaw("Scale " .. ScaleBtn.Text, Theme.Cyan)
 end)
 
-addActionCard(SettingsPage, "RS", Theme.Red, "Reset Layout Position", "Center window and reset toggle button", "Reset", function()
-	MainFrame.Position = UDim2.fromScale(0.5, 0.5)
+addActionCard(SettingsPage, "RS", Theme.Red, "SetResetTitle", "SetResetSub", "ResetBtn", function()
+	ScaleIndex = 2
+	Config.UserScale = 1
+	ScaleBtn.Text = "1.0x"
+	updateScale()
+	placeCenteredSafe()
 	ToggleButton.Position = UDim2.new(0, 18, 0.5, -20)
-	setStatus("Position Reset!", Theme.Green)
-	notify("Settings", "Window & toggle position reset", Theme.Green)
+	setStatusKey("StatusPosReset", Theme.Green)
+	notify("E-404 Hub", tr("StatusPosReset"), Theme.Green)
 end)
 
-addActionCard(CreditsPage, "E4", Theme.Cyan, "E-404 Hub", "E-404 Hub • v1.0", "Info", function()
-	notify("E-404 Hub", "Base Menu Ready", Theme.Cyan)
+addActionCard(CreditsPage, "E4", Theme.Cyan, "E-404 Hub", "CredHubSub", "CredInfoBtn", function()
+	notify("E-404 Hub", tr("CredHubSub"), Theme.Cyan)
 end)
 
-addActionCard(CreditsPage, "UI", Theme.Blue, "Menu Controls", "Drag E-404 button or press hotkey", "OK", function()
-	setStatus("Ready!", Theme.Green)
+addActionCard(CreditsPage, "UI", Theme.Blue, "CredCtrlTitle", "CredCtrlSub", "CredOkBtn", function()
+	setStatusKey("StatusReady", Theme.Green)
+end)
+
+local function applyLanguage(lang)
+	Config.Language = lang
+	LangBtn.Text = lang == "th" and "TH" or "EN"
+	CenterTitleLabel.Text = tr("CenterTitle")
+	CommandHeaderLabel.Text = tr("CommandTitle")
+	CodeInput.PlaceholderText = tr("CommandPlaceholder")
+	ExecuteBtn.Text = tr("Execute")
+	ClearBtn.Text = tr("Clear")
+	for _, fn in ipairs(LocaleListeners) do
+		fn()
+	end
+	if lastStatusKey then
+		setStatusKey(lastStatusKey, StatusDot.BackgroundColor3, lastStatusCustom)
+	elseif lastStatusCustom then
+		setStatusRaw(lastStatusCustom, StatusDot.BackgroundColor3)
+	end
+end
+
+LangBtn.MouseButton1Click:Connect(function()
+	local nextLang = Config.Language == "en" and "th" or "en"
+	applyLanguage(nextLang)
+	notify(tr("LangSwitchedTitle"), tr("LangSwitchedMsg"), Theme.Cyan)
 end)
 
 local isExecuting = false
@@ -1375,47 +1805,47 @@ ExecuteBtn.MouseButton1Click:Connect(function()
 	local rawText = CodeInput.Text or ""
 	local trimmed = rawText:match("^%s*(.-)%s*$") or ""
 	if trimmed == "" then
-		setStatus("Empty Input!", Theme.Red)
-		notify("Command", "Please enter code first", Theme.Red)
+		setStatusKey("StatusEmpty", Theme.Red)
+		notify("Command", tr("StatusEmpty"), Theme.Red)
 		return
 	end
 
 	isExecuting = true
-	setStatus("Running...", Theme.Amber)
+	setStatusKey("StatusRunning", Theme.Amber)
 	HubCallbacks.OnExecute(trimmed)
 
 	task.spawn(function()
 		local compiler = loadstring or load
 		if type(compiler) ~= "function" then
 			isExecuting = false
-			setStatus("Loader Unavailable", Theme.Red)
-			notify("Command", "loadstring is unavailable", Theme.Red)
+			setStatusKey("StatusLoaderUnavailable", Theme.Red)
+			notify("Command", tr("StatusLoaderUnavailable"), Theme.Red)
 			return
 		end
 
 		local fn, compileErr = compiler(trimmed)
 		if not fn then
 			isExecuting = false
-			setStatus("Syntax Error", Theme.Red)
-			notify("Syntax Error", tostring(compileErr), Theme.Red)
+			setStatusKey("StatusSyntaxError", Theme.Red)
+			notify(tr("StatusSyntaxError"), tostring(compileErr), Theme.Red)
 			return
 		end
 
 		local ok, runErr = pcall(fn)
 		isExecuting = false
 		if ok then
-			setStatus("Executed!", Theme.Green)
-			notify("Command", "Executed successfully", Theme.Green)
+			setStatusKey("StatusExecuted", Theme.Green)
+			notify("Command", tr("StatusExecuted"), Theme.Green)
 		else
-			setStatus("Runtime Error", Theme.Red)
-			notify("Runtime Error", tostring(runErr), Theme.Red)
+			setStatusKey("StatusRuntimeError", Theme.Red)
+			notify(tr("StatusRuntimeError"), tostring(runErr), Theme.Red)
 		end
 	end)
 end)
 
 ClearBtn.MouseButton1Click:Connect(function()
 	CodeInput.Text = ""
-	setStatus("Cleared!", Theme.Cyan)
+	setStatusKey("StatusCleared", Theme.Cyan)
 end)
 
 local isOpen = true
@@ -1501,12 +1931,6 @@ CloseBtn.MouseButton1Click:Connect(function()
 	destroyMenu()
 end)
 
-MaxBtn.MouseButton1Click:Connect(function()
-	isMaximized = not isMaximized
-	MaxBtn.Text = isMaximized and "❐" or "□"
-	updateScale()
-end)
-
 trackConn(UserInputService.InputBegan:Connect(function(input, gameProcessed)
 	if isDestroyed then
 		return
@@ -1516,11 +1940,11 @@ trackConn(UserInputService.InputBegan:Connect(function(input, gameProcessed)
 		if input.KeyCode ~= Enum.KeyCode.Escape and input.KeyCode ~= Enum.KeyCode.Unknown then
 			Config.ToggleKey = input.KeyCode
 			KeybindBtn.Text = input.KeyCode.Name
-			setStatus("Key: " .. input.KeyCode.Name, Theme.Green)
+			setStatusRaw("Key: " .. input.KeyCode.Name, Theme.Green)
 			notify("Hotkey", "Bound to " .. input.KeyCode.Name, Theme.Cyan)
 		else
 			KeybindBtn.Text = Config.ToggleKey.Name
-			setStatus("Cancelled", Theme.SubText)
+			setStatusKey("StatusCancelled", Theme.SubText)
 		end
 		return
 	end
@@ -1531,6 +1955,128 @@ trackConn(UserInputService.InputBegan:Connect(function(input, gameProcessed)
 		setMenuOpen(not isOpen)
 	end
 end))
+
+-- 4-corner L-bracket resize handles
+local function addCornerResizeHandle(name, dirX, dirY, anchorX, anchorY, posUDim)
+	local hit = make("TextButton", {
+		Name = name,
+		Size = UDim2.fromOffset(22, 22),
+		Position = posUDim,
+		AnchorPoint = Vector2.new(anchorX, anchorY),
+		BackgroundTransparency = 1,
+		Text = "",
+		AutoButtonColor = false,
+		ZIndex = 25,
+	}, MainFrame)
+
+	local hLine = make("Frame", {
+		Size = UDim2.fromOffset(13, 2),
+		Position = UDim2.new(dirX == -1 and 0 or 1, dirX == -1 and 2 or -2, dirY == -1 and 0 or 1, dirY == -1 and 2 or -2),
+		AnchorPoint = Vector2.new(dirX == -1 and 0 or 1, dirY == -1 and 0 or 1),
+		BackgroundColor3 = Theme.Cyan,
+		BackgroundTransparency = 0.45,
+		BorderSizePixel = 0,
+		ZIndex = 26,
+	}, hit)
+	corner(hLine, 1)
+
+	local vLine = make("Frame", {
+		Size = UDim2.fromOffset(2, 13),
+		Position = UDim2.new(dirX == -1 and 0 or 1, dirX == -1 and 2 or -2, dirY == -1 and 0 or 1, dirY == -1 and 2 or -2),
+		AnchorPoint = Vector2.new(dirX == -1 and 0 or 1, dirY == -1 and 0 or 1),
+		BackgroundColor3 = Theme.Cyan,
+		BackgroundTransparency = 0.45,
+		BorderSizePixel = 0,
+		ZIndex = 26,
+	}, hit)
+	corner(vLine, 1)
+
+	local resizing = false
+	local activeInput = nil
+	local startPointer = Vector3.new()
+	local startScale = 1
+	local oppCornerX = 0
+	local oppCornerY = 0
+
+	local function setHighlight(active)
+		local trVal = active and 0 or 0.45
+		playTween(hLine, 0.12, nil, nil, { BackgroundTransparency = trVal })
+		playTween(vLine, 0.12, nil, nil, { BackgroundTransparency = trVal })
+	end
+
+	hit.MouseEnter:Connect(function()
+		setHighlight(true)
+	end)
+	hit.MouseLeave:Connect(function()
+		if not resizing then
+			setHighlight(false)
+		end
+	end)
+
+	hit.InputBegan:Connect(function(input)
+		if isDestroyed then
+			return
+		end
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			resizing = true
+			activeInput = input
+			startPointer = input.Position
+			startScale = MainUIScale.Scale
+			setHighlight(true)
+
+			local vp = getViewportSize()
+			local centerX = MainFrame.Position.X.Scale * vp.X + MainFrame.Position.X.Offset
+			local centerY = MainFrame.Position.Y.Scale * vp.Y + MainFrame.Position.Y.Offset
+			oppCornerX = centerX - dirX * (MAIN_WIDTH * startScale * 0.5)
+			oppCornerY = centerY - dirY * (MAIN_HEIGHT * startScale * 0.5)
+		end
+	end)
+
+	trackConn(UserInputService.InputChanged:Connect(function(input)
+		if isDestroyed or not resizing or not activeInput then
+			return
+		end
+		local isSameTouch = (activeInput.UserInputType == Enum.UserInputType.Touch and input == activeInput)
+		local isMouseMove = (activeInput.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == Enum.UserInputType.MouseMovement)
+		if isSameTouch or isMouseMove then
+			local dx = (input.Position.X - startPointer.X) * dirX
+			local dy = (input.Position.Y - startPointer.Y) * dirY
+			local nextW = MAIN_WIDTH * startScale + dx
+			local nextH = MAIN_HEIGHT * startScale + dy
+			local rawScale = ((nextW / MAIN_WIDTH) + (nextH / MAIN_HEIGHT)) * 0.5
+
+			local fitBase, minScale, maxScale = getScaleBounds()
+			local clampedScale = math.clamp(rawScale, minScale, maxScale)
+
+			targetBaseScale = clampedScale
+			MainUIScale.Scale = clampedScale
+			Config.UserScale = clampedScale / fitBase
+			ScaleBtn.Text = string.format("%.2fx", Config.UserScale)
+
+			local newCenterX = oppCornerX + dirX * (MAIN_WIDTH * clampedScale * 0.5)
+			local newCenterY = oppCornerY + dirY * (MAIN_HEIGHT * clampedScale * 0.5)
+			MainFrame.Position = clampMainFramePosition(UDim2.fromOffset(newCenterX, newCenterY), clampedScale)
+		end
+	end))
+
+	trackConn(UserInputService.InputEnded:Connect(function(input)
+		if isDestroyed or not resizing or not activeInput then
+			return
+		end
+		local isSameTouch = (activeInput.UserInputType == Enum.UserInputType.Touch and input == activeInput)
+		local isMouseRelease = (activeInput.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == Enum.UserInputType.MouseButton1)
+		if isSameTouch or isMouseRelease then
+			resizing = false
+			activeInput = nil
+			setHighlight(false)
+		end
+	end))
+end
+
+addCornerResizeHandle("ResizeTL", -1, -1, 0, 0, UDim2.new(0, -4, 0, -4))
+addCornerResizeHandle("ResizeTR", 1, -1, 1, 0, UDim2.new(1, 4, 0, -4))
+addCornerResizeHandle("ResizeBL", -1, 1, 0, 1, UDim2.new(0, -4, 1, 4))
+addCornerResizeHandle("ResizeBR", 1, 1, 1, 1, UDim2.new(1, 4, 1, 4))
 
 do
 	local dragging = false
@@ -1716,4 +2262,4 @@ task.spawn(function()
 end)
 
 selectTab("Home")
-notify("E-404 Hub", "Loaded • Tap - to minimize or press " .. Config.ToggleKey.Name, Theme.Cyan)
+notify("E-404 Hub", tr("LoadedMsg") .. Config.ToggleKey.Name, Theme.Cyan)
