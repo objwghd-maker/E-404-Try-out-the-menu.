@@ -22,13 +22,13 @@ local Config = {
 
 local HubCallbacks = {
 	OnExecute = function(inputText)
-		print("[E-404 Hub] Execute:", inputText)
+		return inputText
 	end,
 	OnModuleAction = function(moduleName)
-		print("[E-404 Hub] Action:", moduleName)
+		return moduleName
 	end,
 	OnSocialAction = function(platformName)
-		print("[E-404 Hub] Link:", platformName)
+		return platformName
 	end,
 }
 
@@ -293,7 +293,50 @@ local function getViewportSize()
 	return Vector2.new(1280, 720)
 end
 
-local function updateResponsiveScale()
+local function clampMainFramePosition(desiredPos)
+	local vp = getViewportSize()
+	local absSize = MainFrame.AbsoluteSize
+	local w = absSize.X > 0 and absSize.X or (720 * MainUIScale.Scale)
+	local h = absSize.Y > 0 and absSize.Y or (430 * MainUIScale.Scale)
+	local anchor = MainFrame.AnchorPoint
+
+	local grabX = math.min(52, w * 0.5)
+	local grabBottom = math.min(46 * MainUIScale.Scale, h * 0.5)
+	grabBottom = math.max(36, grabBottom)
+
+	local minX = grabX - w * (1 - anchor.X)
+	local maxX = vp.X - grabX + w * anchor.X
+	local minY = h * anchor.Y
+	local maxY = vp.Y - grabBottom + h * anchor.Y
+
+	local px = desiredPos.X.Scale * vp.X + desiredPos.X.Offset
+	local py = desiredPos.Y.Scale * vp.Y + desiredPos.Y.Offset
+	local clampedX = math.clamp(px, math.min(minX, maxX), math.max(minX, maxX))
+	local clampedY = math.clamp(py, math.min(minY, maxY), math.max(minY, maxY))
+	return UDim2.fromOffset(clampedX, clampedY)
+end
+
+local function clampTogglePosition(desiredPos)
+	local vp = getViewportSize()
+	local absSize = ToggleButton.AbsoluteSize
+	local w = absSize.X > 0 and absSize.X or 58
+	local h = absSize.Y > 0 and absSize.Y or 58
+	local anchor = ToggleButton.AnchorPoint
+
+	local grab = 24
+	local minX = grab - w * (1 - anchor.X)
+	local maxX = vp.X - grab + w * anchor.X
+	local minY = grab - h * (1 - anchor.Y)
+	local maxY = vp.Y - grab + h * anchor.Y
+
+	local px = desiredPos.X.Scale * vp.X + desiredPos.X.Offset
+	local py = desiredPos.Y.Scale * vp.Y + desiredPos.Y.Offset
+	local clampedX = math.clamp(px, math.min(minX, maxX), math.max(minX, maxX))
+	local clampedY = math.clamp(py, math.min(minY, maxY), math.max(minY, maxY))
+	return UDim2.fromOffset(clampedX, clampedY)
+end
+
+local function updateScale()
 	local vp = getViewportSize()
 	local maxW = vp.X * 0.93
 	local maxH = vp.Y * 0.88
@@ -303,11 +346,13 @@ local function updateResponsiveScale()
 	end
 	targetBaseScale = math.clamp(fit * Config.UserScale, 0.45, 1.35)
 	MainUIScale.Scale = targetBaseScale
+	MainFrame.Position = clampMainFramePosition(MainFrame.Position)
+	ToggleButton.Position = clampTogglePosition(ToggleButton.Position)
 end
 
-updateResponsiveScale()
+updateScale()
 if workspace.CurrentCamera then
-	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateResponsiveScale)
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)
 end
 
 local TopBar = make("Frame", {
@@ -481,7 +526,7 @@ make("TextLabel", {
 	Size = UDim2.new(1, 0, 0, 16),
 	Position = UDim2.new(0, 0, 0, 31),
 	BackgroundTransparency = 1,
-	Text = "v1.0 • Mobile & PC",
+	Text = "v1.0",
 	Font = Enum.Font.Gotham,
 	TextSize = 11,
 	TextColor3 = Theme.SubText,
@@ -591,16 +636,17 @@ local EditorScroll = make("ScrollingFrame", {
 	BorderSizePixel = 0,
 	ScrollBarThickness = 3,
 	ScrollBarImageColor3 = Theme.Blue,
-	AutomaticCanvasSize = Enum.AutomaticSize.Y,
-	CanvasSize = UDim2.new(0, 0, 0, 0),
+	ScrollingDirection = Enum.ScrollingDirection.Y,
+	AutomaticCanvasSize = Enum.AutomaticSize.None,
+	CanvasSize = UDim2.new(0, 0, 0, 196),
 	ZIndex = 14,
 }, EditorContainer)
 
 local CodeInput = make("TextBox", {
 	Size = UDim2.new(1, -8, 0, 180),
-	Position = UDim2.fromOffset(4, 0),
+	Position = UDim2.fromOffset(4, 2),
 	BackgroundTransparency = 1,
-	PlaceholderText = "Enter command or callback...",
+	PlaceholderText = "Paste Lua or loadstring(...)...",
 	PlaceholderColor3 = Theme.SubText,
 	Text = "",
 	Font = Enum.Font.Code,
@@ -614,6 +660,15 @@ local CodeInput = make("TextBox", {
 	AutomaticSize = Enum.AutomaticSize.Y,
 	ZIndex = 15,
 }, EditorScroll)
+
+local function syncEditorCanvas()
+	local contentH = math.max(180, CodeInput.TextBounds.Y + 24, CodeInput.AbsoluteSize.Y + 12)
+	EditorScroll.CanvasSize = UDim2.fromOffset(0, contentH)
+end
+
+CodeInput:GetPropertyChangedSignal("Text"):Connect(syncEditorCanvas)
+CodeInput:GetPropertyChangedSignal("AbsoluteSize"):Connect(syncEditorCanvas)
+syncEditorCanvas()
 
 CodeInput.Focused:Connect(function()
 	playTween(EditorStroke, 0.15, nil, nil, { Color = Theme.Cyan })
@@ -732,7 +787,7 @@ make("TextLabel", {
 	Size = UDim2.new(0.42, 0, 1, 0),
 	Position = UDim2.new(0, 14, 0, 0),
 	BackgroundTransparency = 1,
-	Text = "👑  E-404 Hub | Responsive Menu UI",
+	Text = "E-404 Hub",
 	Font = Enum.Font.GothamMedium,
 	TextSize = 11,
 	TextXAlignment = Enum.TextXAlignment.Left,
@@ -807,16 +862,24 @@ local function createPage(name)
 		BorderSizePixel = 0,
 		ScrollBarThickness = 3,
 		ScrollBarImageColor3 = Theme.Blue,
-		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+		AutomaticCanvasSize = Enum.AutomaticSize.None,
 		CanvasSize = UDim2.new(0, 0, 0, 0),
 		Visible = false,
 		ZIndex = 14,
 	}, PagesHolder)
-	make("UIListLayout", {
+	local listLayout = make("UIListLayout", {
 		SortOrder = Enum.SortOrder.LayoutOrder,
 		Padding = UDim.new(0, 8),
 	}, page)
-	padding(page, 4, 8, 4, 6)
+	padding(page, 6, 18, 4, 8)
+
+	local function syncPageCanvas()
+		page.CanvasSize = UDim2.fromOffset(0, listLayout.AbsoluteContentSize.Y + 24)
+	end
+	listLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(syncPageCanvas)
+	syncPageCanvas()
+
 	return page
 end
 
@@ -1077,9 +1140,9 @@ local GamesPage = addTab("Games", "🎮")
 local SettingsPage = addTab("Settings", "⚙")
 local CreditsPage = addTab("Credits", "ℹ")
 
-addActionCard(HomePage, "E4", Theme.Cyan, "Welcome, " .. LocalPlayer.DisplayName, "E-404 Hub • Responsive Menu Ready", "▶ Test", function()
+addActionCard(HomePage, "E4", Theme.Cyan, "E-404 Hub", "Base Menu Ready", "▶ Test", function()
 	setStatus("Ready!", Theme.Green)
-	notify("E-404 Hub", "Welcome " .. LocalPlayer.DisplayName, Theme.Cyan)
+	notify("E-404 Hub", "Menu Ready", Theme.Cyan)
 end)
 
 addActionCard(HomePage, "M1", Theme.Blue, "Module Preset 01", "Quick Action • Custom Callback Slot", "▶ Execute", function()
@@ -1165,7 +1228,7 @@ addToggleCard(SettingsPage, "Toast Notifications", "Show popup alerts for menu a
 end)
 
 local isCapturingKey = false
-local _, KeybindBtn = addActionCard(SettingsPage, "KB", Theme.Cyan, "Toggle Hotkey (PC)", "Click button then press a new key", Config.ToggleKey.Name, nil)
+local _, KeybindBtn = addActionCard(SettingsPage, "KB", Theme.Cyan, "Toggle Hotkey", "Click button then press a new key", Config.ToggleKey.Name, nil)
 KeybindBtn.MouseButton1Click:Connect(function()
 	if isCapturingKey then
 		return
@@ -1177,12 +1240,12 @@ end)
 
 local ScaleOptions = { 0.85, 1, 1.15, 1.25 }
 local ScaleIndex = 2
-local _, ScaleBtn = addActionCard(SettingsPage, "SC", Theme.Blue, "UI Scale (Mobile & PC)", "Adjust menu size for your screen", "1.0x", nil)
+local _, ScaleBtn = addActionCard(SettingsPage, "SC", Theme.Blue, "UI Scale", "Adjust menu size for your screen", "1.0x", nil)
 ScaleBtn.MouseButton1Click:Connect(function()
 	ScaleIndex = (ScaleIndex % #ScaleOptions) + 1
 	Config.UserScale = ScaleOptions[ScaleIndex]
 	ScaleBtn.Text = tostring(Config.UserScale) .. "x"
-	updateResponsiveScale()
+	updateScale()
 	setStatus("Scale " .. tostring(Config.UserScale) .. "x", Theme.Cyan)
 end)
 
@@ -1193,24 +1256,58 @@ addActionCard(SettingsPage, "RS", Theme.Red, "Reset Layout Position", "Center wi
 	notify("Settings", "Window & toggle position reset", Theme.Green)
 end)
 
-addActionCard(CreditsPage, "E4", Theme.Cyan, "E-404 Hub", "Responsive UI Menu • v1.0", "Info", function()
-	notify("E-404 Hub", "Mobile Touch & PC Ready", Theme.Cyan)
+addActionCard(CreditsPage, "E4", Theme.Cyan, "E-404 Hub", "E-404 Hub • v1.0", "Info", function()
+	notify("E-404 Hub", "Base Menu Ready", Theme.Cyan)
 end)
 
-addActionCard(CreditsPage, "UI", Theme.Blue, "Mobile & PC Controls", "Drag floating E-404 button or press hotkey", "OK", function()
+addActionCard(CreditsPage, "UI", Theme.Blue, "Menu Controls", "Drag E-404 button or press hotkey", "OK", function()
 	setStatus("Ready!", Theme.Green)
 end)
 
+local isExecuting = false
 ExecuteBtn.MouseButton1Click:Connect(function()
-	local txt = CodeInput.Text
-	if txt == "" then
-		setStatus("Empty Input!", Theme.Red)
-		notify("Command", "Please enter text first", Theme.Red)
+	if isExecuting then
 		return
 	end
-	HubCallbacks.OnExecute(txt)
-	setStatus("Executed!", Theme.Green)
-	notify("Command", "Action submitted", Theme.Green)
+	local rawText = CodeInput.Text or ""
+	local trimmed = rawText:match("^%s*(.-)%s*$") or ""
+	if trimmed == "" then
+		setStatus("Empty Input!", Theme.Red)
+		notify("Command", "Please enter code first", Theme.Red)
+		return
+	end
+
+	isExecuting = true
+	setStatus("Running...", Theme.Amber)
+	HubCallbacks.OnExecute(trimmed)
+
+	task.spawn(function()
+		local compiler = loadstring or load
+		if type(compiler) ~= "function" then
+			isExecuting = false
+			setStatus("Loader Unavailable", Theme.Red)
+			notify("Command", "loadstring is unavailable", Theme.Red)
+			return
+		end
+
+		local fn, compileErr = compiler(trimmed)
+		if not fn then
+			isExecuting = false
+			setStatus("Syntax Error", Theme.Red)
+			notify("Syntax Error", tostring(compileErr), Theme.Red)
+			return
+		end
+
+		local ok, runErr = pcall(fn)
+		isExecuting = false
+		if ok then
+			setStatus("Executed!", Theme.Green)
+			notify("Command", "Executed successfully", Theme.Green)
+		else
+			setStatus("Runtime Error", Theme.Red)
+			notify("Runtime Error", tostring(runErr), Theme.Red)
+		end
+	end)
 end)
 
 ClearBtn.MouseButton1Click:Connect(function()
@@ -1228,7 +1325,7 @@ local function setMenuOpen(openState)
 	isOpen = openState
 	if openState then
 		isAnimatingOpen = true
-		updateResponsiveScale()
+		updateScale()
 		MainFrame.Visible = true
 		if Config.Animations then
 			MainUIScale.Scale = targetBaseScale * 0.88
@@ -1279,7 +1376,7 @@ end)
 MaxBtn.MouseButton1Click:Connect(function()
 	isMaximized = not isMaximized
 	MaxBtn.Text = isMaximized and "❐" or "□"
-	updateResponsiveScale()
+	updateScale()
 end)
 
 UserInputService.InputBegan:Connect(function(input, gameProcessed)
@@ -1304,25 +1401,9 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 	end
 end)
 
-local function clampFrameToViewport(frame, desiredPos)
-	local vp = getViewportSize()
-	local absSize = frame.AbsoluteSize
-	local anchor = frame.AnchorPoint
-	local minX = absSize.X * anchor.X + 8
-	local maxX = vp.X - absSize.X * (1 - anchor.X) - 8
-	local minY = absSize.Y * anchor.Y + 8
-	local maxY = vp.Y - absSize.Y * (1 - anchor.Y) - 8
-
-	local px = desiredPos.X.Scale * vp.X + desiredPos.X.Offset
-	local py = desiredPos.Y.Scale * vp.Y + desiredPos.Y.Offset
-	local clampedX = math.clamp(px, minX, math.max(minX, maxX))
-	local clampedY = math.clamp(py, minY, math.max(minY, maxY))
-	return UDim2.fromOffset(clampedX, clampedY)
-end
-
 do
 	local dragging = false
-	local dragInput = nil
+	local activeInput = nil
 	local dragStart = Vector3.new()
 	local startPos = UDim2.new()
 
@@ -1332,24 +1413,19 @@ do
 		end
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			dragging = true
+			activeInput = input
 			dragStart = input.Position
 			startPos = MainFrame.Position
-			input.Changed:Connect(function()
-				if input.UserInputState == Enum.UserInputState.End then
-					dragging = false
-				end
-			end)
-		end
-	end)
-
-	TopBar.InputChanged:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-			dragInput = input
 		end
 	end)
 
 	UserInputService.InputChanged:Connect(function(input)
-		if input == dragInput and dragging then
+		if not dragging or not activeInput then
+			return
+		end
+		local isSameTouch = (activeInput.UserInputType == Enum.UserInputType.Touch and input == activeInput)
+		local isMouseMove = (activeInput.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == Enum.UserInputType.MouseMovement)
+		if isSameTouch or isMouseMove then
 			local delta = input.Position - dragStart
 			local nextPos = UDim2.new(
 				startPos.X.Scale,
@@ -1357,14 +1433,26 @@ do
 				startPos.Y.Scale,
 				startPos.Y.Offset + delta.Y
 			)
-			MainFrame.Position = clampFrameToViewport(MainFrame, nextPos)
+			MainFrame.Position = clampMainFramePosition(nextPos)
+		end
+	end)
+
+	UserInputService.InputEnded:Connect(function(input)
+		if not dragging or not activeInput then
+			return
+		end
+		local isSameTouch = (activeInput.UserInputType == Enum.UserInputType.Touch and input == activeInput)
+		local isMouseRelease = (activeInput.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == Enum.UserInputType.MouseButton1)
+		if isSameTouch or isMouseRelease then
+			dragging = false
+			activeInput = nil
 		end
 	end)
 end
 
 do
 	local dragging = false
-	local dragInput = nil
+	local activeInput = nil
 	local dragStart = Vector3.new()
 	local startPos = UDim2.new()
 
@@ -1379,32 +1467,20 @@ do
 	ToggleButton.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			dragging = true
+			activeInput = input
 			dragStart = input.Position
 			startPos = ToggleButton.Position
 			playTween(ToggleScale, 0.08, nil, nil, { Scale = 0.93 })
-			input.Changed:Connect(function()
-				if input.UserInputState == Enum.UserInputState.End then
-					if dragging then
-						dragging = false
-						playTween(ToggleScale, 0.14, Enum.EasingStyle.Back, nil, { Scale = 1 })
-						local dist = (input.Position - dragStart).Magnitude
-						if dist < 8 then
-							setMenuOpen(not isOpen)
-						end
-					end
-				end
-			end)
-		end
-	end)
-
-	ToggleButton.InputChanged:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-			dragInput = input
 		end
 	end)
 
 	UserInputService.InputChanged:Connect(function(input)
-		if input == dragInput and dragging then
+		if not dragging or not activeInput then
+			return
+		end
+		local isSameTouch = (activeInput.UserInputType == Enum.UserInputType.Touch and input == activeInput)
+		local isMouseMove = (activeInput.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == Enum.UserInputType.MouseMovement)
+		if isSameTouch or isMouseMove then
 			local delta = input.Position - dragStart
 			local nextPos = UDim2.new(
 				startPos.X.Scale,
@@ -1412,7 +1488,24 @@ do
 				startPos.Y.Scale,
 				startPos.Y.Offset + delta.Y
 			)
-			ToggleButton.Position = clampFrameToViewport(ToggleButton, nextPos)
+			ToggleButton.Position = clampTogglePosition(nextPos)
+		end
+	end)
+
+	UserInputService.InputEnded:Connect(function(input)
+		if not dragging or not activeInput then
+			return
+		end
+		local isSameTouch = (activeInput.UserInputType == Enum.UserInputType.Touch and input == activeInput)
+		local isMouseRelease = (activeInput.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == Enum.UserInputType.MouseButton1)
+		if isSameTouch or isMouseRelease then
+			dragging = false
+			activeInput = nil
+			playTween(ToggleScale, 0.14, Enum.EasingStyle.Back, nil, { Scale = 1 })
+			local dist = (input.Position - dragStart).Magnitude
+			if dist < 8 then
+				setMenuOpen(not isOpen)
+			end
 		end
 	end)
 end
