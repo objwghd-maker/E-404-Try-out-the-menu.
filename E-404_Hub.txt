@@ -11,6 +11,9 @@ if OldGui then
 	OldGui:Destroy()
 end
 
+local LOGO_URL = "https://github.com/objwghd-maker/picture-E-404/raw/refs/heads/main/base64.txt"
+local LOGO_CACHE_FILE = "E404_Hub_Logo.png"
+
 local Config = {
 	ToggleKey = Enum.KeyCode.RightShift,
 	Animations = true,
@@ -128,12 +131,96 @@ local function playTween(target, duration, style, direction, props)
 	return tw
 end
 
+local function decodeBase64(data)
+	if type(crypt) == "table" and type(crypt.base64decode) == "function" then
+		local ok, res = pcall(crypt.base64decode, data)
+		if ok and type(res) == "string" and #res > 0 then
+			return res
+		end
+	end
+	if type(base64decode) == "function" then
+		local ok, res = pcall(base64decode, data)
+		if ok and type(res) == "string" and #res > 0 then
+			return res
+		end
+	end
+	if type(base64_decode) == "function" then
+		local ok, res = pcall(base64_decode, data)
+		if ok and type(res) == "string" and #res > 0 then
+			return res
+		end
+	end
+	if type(syn) == "table" and type(syn.crypt) == "table" and type(syn.crypt.base64) == "table" and type(syn.crypt.base64.decode) == "function" then
+		local ok, res = pcall(syn.crypt.base64.decode, data)
+		if ok and type(res) == "string" and #res > 0 then
+			return res
+		end
+	end
+	if type(Base64) == "table" and type(Base64.decode) == "function" then
+		local ok, res = pcall(Base64.decode, data)
+		if ok and type(res) == "string" and #res > 0 then
+			return res
+		end
+	end
+
+	local alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+	local lookup = {}
+	for i = 1, #alphabet do
+		lookup[alphabet:byte(i)] = i - 1
+	end
+
+	local out = {}
+	local outIdx = 0
+	local len = #data
+	local i = 1
+	while i <= len do
+		local c1 = data:byte(i)
+		local c2 = data:byte(i + 1)
+		local c3 = data:byte(i + 2)
+		local c4 = data:byte(i + 3)
+		if not c1 or not c2 then
+			break
+		end
+		local b1 = lookup[c1]
+		local b2 = lookup[c2]
+		if not b1 or not b2 then
+			break
+		end
+		local b3 = c3 and lookup[c3] or nil
+		local b4 = c4 and lookup[c4] or nil
+		local n = b1 * 262144 + b2 * 4096 + (b3 or 0) * 64 + (b4 or 0)
+		local byte1 = math.floor(n / 65536) % 256
+		local byte2 = math.floor(n / 256) % 256
+		local byte3 = n % 256
+		outIdx = outIdx + 1
+		if b3 and b4 then
+			out[outIdx] = string.char(byte1, byte2, byte3)
+		elseif b3 then
+			out[outIdx] = string.char(byte1, byte2)
+		else
+			out[outIdx] = string.char(byte1)
+		end
+		i = i + 4
+	end
+	return table.concat(out)
+end
+
 local ScreenGui = make("ScreenGui", {
 	Name = "E404HubMenu",
 	ResetOnSpawn = false,
 	IgnoreGuiInset = true,
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 }, PlayerGui)
+
+local isDestroyed = false
+local Connections = {}
+
+local function trackConn(conn)
+	if conn then
+		table.insert(Connections, conn)
+	end
+	return conn
+end
 
 local ToastContainer = make("Frame", {
 	Name = "ToastContainer",
@@ -153,7 +240,7 @@ make("UIListLayout", {
 
 local toastOrder = 0
 local function notify(title, message, accentColor)
-	if not Config.Notifications then
+	if isDestroyed or not Config.Notifications or not ScreenGui.Parent then
 		return
 	end
 	toastOrder = toastOrder + 1
@@ -226,56 +313,65 @@ end
 
 local ToggleButton = make("TextButton", {
 	Name = "ToggleButton",
-	Size = UDim2.fromOffset(58, 58),
-	Position = UDim2.new(0, 18, 0.5, -29),
-	BackgroundColor3 = Theme.BgDeep,
+	Size = UDim2.fromOffset(112, 40),
+	Position = UDim2.new(0, 18, 0.5, -20),
+	BackgroundColor3 = Theme.BgPanel,
 	Text = "",
 	AutoButtonColor = false,
+	Visible = false,
 	ZIndex = 40,
 }, ScreenGui)
-corner(ToggleButton, 16)
+corner(ToggleButton, 11)
 addNeonBorder(ToggleButton, 2, 35)
 
-local ToggleInner = make("Frame", {
-	Size = UDim2.new(1, -6, 1, -6),
-	Position = UDim2.fromOffset(3, 3),
-	BackgroundColor3 = Theme.BgPanel,
-	ZIndex = 41,
+local ToggleLogoImg = make("ImageLabel", {
+	Size = UDim2.fromOffset(26, 26),
+	Position = UDim2.new(0, 7, 0.5, -13),
+	BackgroundColor3 = Theme.BgCard,
+	ScaleType = Enum.ScaleType.Fit,
+	Image = "",
+	Visible = false,
+	ZIndex = 42,
 }, ToggleButton)
-corner(ToggleInner, 13)
+corner(ToggleLogoImg, 7)
+
+local ToggleLogoFallback = make("TextLabel", {
+	Size = UDim2.fromOffset(26, 26),
+	Position = UDim2.new(0, 7, 0.5, -13),
+	BackgroundColor3 = Theme.BgCard,
+	Text = "E",
+	Font = Enum.Font.GothamBlack,
+	TextSize = 13,
+	TextColor3 = Theme.Cyan,
+	ZIndex = 42,
+}, ToggleButton)
+corner(ToggleLogoFallback, 7)
 
 make("TextLabel", {
-	Size = UDim2.new(1, 0, 0, 20),
-	Position = UDim2.new(0, 0, 0, 10),
+	Size = UDim2.new(1, -46, 1, 0),
+	Position = UDim2.new(0, 40, 0, 0),
 	BackgroundTransparency = 1,
 	Text = "E-404",
 	Font = Enum.Font.GothamBlack,
 	TextSize = 13,
+	TextXAlignment = Enum.TextXAlignment.Left,
 	TextColor3 = Theme.Text,
 	ZIndex = 42,
-}, ToggleInner)
-
-make("TextLabel", {
-	Size = UDim2.new(1, 0, 0, 14),
-	Position = UDim2.new(0, 0, 0, 30),
-	BackgroundTransparency = 1,
-	Text = "HUB",
-	Font = Enum.Font.GothamBold,
-	TextSize = 10,
-	TextColor3 = Theme.Cyan,
-	ZIndex = 42,
-}, ToggleInner)
+}, ToggleButton)
 
 local ToggleScale = make("UIScale", { Scale = 1 }, ToggleButton)
 
+local MAIN_WIDTH = 740
+local MAIN_HEIGHT = 424
+
 local MainFrame = make("Frame", {
 	Name = "MainFrame",
-	Size = UDim2.fromOffset(720, 430),
+	Size = UDim2.fromOffset(MAIN_WIDTH, MAIN_HEIGHT),
 	Position = UDim2.fromScale(0.5, 0.5),
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	BackgroundColor3 = Theme.BgDeep,
 	Active = true,
-	ClipsDescendants = true,
+	ClipsDescendants = false,
 	ZIndex = 10,
 }, ScreenGui)
 corner(MainFrame, 14)
@@ -296,13 +392,12 @@ end
 local function clampMainFramePosition(desiredPos)
 	local vp = getViewportSize()
 	local absSize = MainFrame.AbsoluteSize
-	local w = absSize.X > 0 and absSize.X or (720 * MainUIScale.Scale)
-	local h = absSize.Y > 0 and absSize.Y or (430 * MainUIScale.Scale)
+	local w = absSize.X > 0 and absSize.X or (MAIN_WIDTH * MainUIScale.Scale)
+	local h = absSize.Y > 0 and absSize.Y or (MAIN_HEIGHT * MainUIScale.Scale)
 	local anchor = MainFrame.AnchorPoint
 
 	local grabX = math.min(52, w * 0.5)
-	local grabBottom = math.min(46 * MainUIScale.Scale, h * 0.5)
-	grabBottom = math.max(36, grabBottom)
+	local grabBottom = math.max(36, math.min(50 * MainUIScale.Scale, h * 0.5))
 
 	local minX = grabX - w * (1 - anchor.X)
 	local maxX = vp.X - grabX + w * anchor.X
@@ -319,15 +414,17 @@ end
 local function clampTogglePosition(desiredPos)
 	local vp = getViewportSize()
 	local absSize = ToggleButton.AbsoluteSize
-	local w = absSize.X > 0 and absSize.X or 58
-	local h = absSize.Y > 0 and absSize.Y or 58
+	local w = absSize.X > 0 and absSize.X or 112
+	local h = absSize.Y > 0 and absSize.Y or 40
 	local anchor = ToggleButton.AnchorPoint
 
-	local grab = 24
-	local minX = grab - w * (1 - anchor.X)
-	local maxX = vp.X - grab + w * anchor.X
-	local minY = grab - h * (1 - anchor.Y)
-	local maxY = vp.Y - grab + h * anchor.Y
+	local grabX = math.min(28, w * 0.5)
+	local grabY = math.min(20, h * 0.5)
+
+	local minX = grabX - w * (1 - anchor.X)
+	local maxX = vp.X - grabX + w * anchor.X
+	local minY = grabY - h * (1 - anchor.Y)
+	local maxY = vp.Y - grabY + h * anchor.Y
 
 	local px = desiredPos.X.Scale * vp.X + desiredPos.X.Offset
 	local py = desiredPos.Y.Scale * vp.Y + desiredPos.Y.Offset
@@ -337,12 +434,15 @@ local function clampTogglePosition(desiredPos)
 end
 
 local function updateScale()
+	if isDestroyed then
+		return
+	end
 	local vp = getViewportSize()
 	local maxW = vp.X * 0.93
 	local maxH = vp.Y * 0.88
-	local fit = math.min(1, maxW / 720, maxH / 430)
+	local fit = math.min(1, maxW / MAIN_WIDTH, maxH / MAIN_HEIGHT)
 	if isMaximized then
-		fit = math.min(1.25, maxW / 720, maxH / 430)
+		fit = math.min(1.25, maxW / MAIN_WIDTH, maxH / MAIN_HEIGHT)
 	end
 	targetBaseScale = math.clamp(fit * Config.UserScale, 0.45, 1.35)
 	MainUIScale.Scale = targetBaseScale
@@ -352,32 +452,28 @@ end
 
 updateScale()
 if workspace.CurrentCamera then
-	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)
+	trackConn(workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale))
 end
 
 local TopBar = make("Frame", {
 	Name = "TopBar",
-	Size = UDim2.new(1, 0, 0, 46),
+	Size = UDim2.new(1, -12, 0, 44),
+	Position = UDim2.new(0, 6, 0, 6),
 	BackgroundColor3 = Theme.BgPanel,
 	BorderSizePixel = 0,
 	ZIndex = 12,
 }, MainFrame)
-
-make("Frame", {
-	Size = UDim2.new(1, 0, 0, 1),
-	Position = UDim2.new(0, 0, 1, -1),
-	BackgroundColor3 = Theme.Border,
-	BorderSizePixel = 0,
-	ZIndex = 13,
-}, TopBar)
+corner(TopBar, 10)
+stroke(TopBar, Theme.Border, 1, 0.25)
 
 local TopGlow = make("Frame", {
-	Size = UDim2.new(0.45, 0, 0, 2),
-	Position = UDim2.new(0.02, 0, 0, 0),
+	Size = UDim2.new(0.42, 0, 0, 2),
+	Position = UDim2.new(0, 14, 0, 0),
 	BackgroundColor3 = Theme.Cyan,
 	BorderSizePixel = 0,
 	ZIndex = 14,
 }, TopBar)
+corner(TopGlow, 1)
 make("UIGradient", {
 	Color = ColorSequence.new({
 		ColorSequenceKeypoint.new(0, Theme.Cyan),
@@ -386,40 +482,44 @@ make("UIGradient", {
 	}),
 }, TopGlow)
 
-local Emblem = make("Frame", {
+local TopLogoImg = make("ImageLabel", {
 	Size = UDim2.fromOffset(28, 28),
-	Position = UDim2.new(0, 14, 0.5, -14),
+	Position = UDim2.new(0, 12, 0.5, -14),
 	BackgroundColor3 = Theme.BgCard,
-	ZIndex = 13,
+	ScaleType = Enum.ScaleType.Fit,
+	Image = "",
+	Visible = false,
+	ZIndex = 14,
 }, TopBar)
-corner(Emblem, 7)
-addNeonBorder(Emblem, 1.4, 45)
+corner(TopLogoImg, 7)
 
-make("TextLabel", {
-	Size = UDim2.fromScale(1, 1),
-	BackgroundTransparency = 1,
+local TopLogoFallback = make("TextLabel", {
+	Size = UDim2.fromOffset(28, 28),
+	Position = UDim2.new(0, 12, 0.5, -14),
+	BackgroundColor3 = Theme.BgCard,
 	Text = "E",
 	Font = Enum.Font.GothamBlack,
 	TextSize = 15,
-	TextColor3 = Theme.Text,
+	TextColor3 = Theme.Cyan,
 	ZIndex = 14,
-}, Emblem)
+}, TopBar)
+corner(TopLogoFallback, 7)
 
 make("TextLabel", {
 	Size = UDim2.new(0, 240, 1, 0),
-	Position = UDim2.new(0, 52, 0, 0),
+	Position = UDim2.new(0, 48, 0, 0),
 	BackgroundTransparency = 1,
 	Text = "E-404 Hub",
 	Font = Enum.Font.GothamBold,
-	TextSize = 16,
+	TextSize = 15,
 	TextXAlignment = Enum.TextXAlignment.Left,
 	TextColor3 = Theme.Text,
 	ZIndex = 13,
 }, TopBar)
 
 local WindowControls = make("Frame", {
-	Size = UDim2.fromOffset(104, 28),
-	Position = UDim2.new(1, -116, 0.5, -14),
+	Size = UDim2.fromOffset(96, 28),
+	Position = UDim2.new(1, -106, 0.5, -14),
 	BackgroundTransparency = 1,
 	ZIndex = 13,
 }, TopBar)
@@ -460,42 +560,27 @@ local CloseBtn = makeWindowButton("X", Color3.fromRGB(48, 16, 26), Color3.fromRG
 
 local Body = make("Frame", {
 	Name = "Body",
-	Size = UDim2.new(1, -20, 1, -92),
-	Position = UDim2.new(0, 10, 0, 52),
+	Size = UDim2.new(1, -12, 1, -102),
+	Position = UDim2.new(0, 6, 0, 56),
 	BackgroundTransparency = 1,
 	ZIndex = 11,
 }, MainFrame)
 
 local Sidebar = make("Frame", {
 	Name = "Sidebar",
-	Size = UDim2.new(0, 146, 1, 0),
+	Size = UDim2.new(0, 144, 1, 0),
 	BackgroundColor3 = Theme.BgPanel,
 	ZIndex = 12,
 }, Body)
 corner(Sidebar, 10)
 stroke(Sidebar, Theme.Border, 1)
 
-local TabListFrame = make("Frame", {
-	Size = UDim2.new(1, -16, 1, -82),
-	Position = UDim2.new(0, 8, 0, 10),
-	BackgroundTransparency = 1,
-	ZIndex = 13,
-}, Sidebar)
-
-local ActiveIndicator = make("Frame", {
-	Size = UDim2.new(0, 3, 0, 22),
-	Position = UDim2.new(0, 2, 0, 8),
-	BackgroundColor3 = Theme.Cyan,
-	BorderSizePixel = 0,
-	ZIndex = 16,
-}, TabListFrame)
-corner(ActiveIndicator, 2)
-
 local TabButtonsHolder = make("Frame", {
-	Size = UDim2.fromScale(1, 1),
+	Size = UDim2.new(1, -16, 1, -76),
+	Position = UDim2.new(0, 8, 0, 8),
 	BackgroundTransparency = 1,
 	ZIndex = 14,
-}, TabListFrame)
+}, Sidebar)
 
 make("UIListLayout", {
 	SortOrder = Enum.SortOrder.LayoutOrder,
@@ -503,28 +588,28 @@ make("UIListLayout", {
 }, TabButtonsHolder)
 
 local SidebarBrand = make("Frame", {
-	Size = UDim2.new(1, -16, 0, 56),
-	Position = UDim2.new(0, 8, 1, -64),
+	Size = UDim2.new(1, -16, 0, 52),
+	Position = UDim2.new(0, 8, 1, -60),
 	BackgroundColor3 = Theme.BgCard,
 	ZIndex = 13,
 }, Sidebar)
-corner(SidebarBrand, 9)
+corner(SidebarBrand, 8)
 stroke(SidebarBrand, Theme.Border, 1, 0.35)
 
 make("TextLabel", {
-	Size = UDim2.new(1, 0, 0, 22),
-	Position = UDim2.new(0, 0, 0, 8),
+	Size = UDim2.new(1, 0, 0, 20),
+	Position = UDim2.new(0, 0, 0, 7),
 	BackgroundTransparency = 1,
 	Text = "E-404 Hub",
 	Font = Enum.Font.GothamBlack,
-	TextSize = 15,
+	TextSize = 14,
 	TextColor3 = Theme.Cyan,
 	ZIndex = 14,
 }, SidebarBrand)
 
 make("TextLabel", {
-	Size = UDim2.new(1, 0, 0, 16),
-	Position = UDim2.new(0, 0, 0, 31),
+	Size = UDim2.new(1, 0, 0, 15),
+	Position = UDim2.new(0, 0, 0, 29),
 	BackgroundTransparency = 1,
 	Text = "v1.0",
 	Font = Enum.Font.Gotham,
@@ -535,8 +620,8 @@ make("TextLabel", {
 
 local CenterPanel = make("Frame", {
 	Name = "CenterPanel",
-	Size = UDim2.new(1, -384, 1, 0),
-	Position = UDim2.new(0, 154, 0, 0),
+	Size = UDim2.new(1, -382, 1, 0),
+	Position = UDim2.new(0, 152, 0, 0),
 	BackgroundColor3 = Theme.BgPanel,
 	ZIndex = 12,
 }, Body)
@@ -549,7 +634,7 @@ local CenterTop = make("Frame", {
 	ZIndex = 13,
 }, CenterPanel)
 
-local CenterTitle = make("TextLabel", {
+make("TextLabel", {
 	Size = UDim2.new(1, -24, 1, 0),
 	Position = UDim2.new(0, 14, 0, 0),
 	BackgroundTransparency = 1,
@@ -582,8 +667,8 @@ make("Frame", {
 }, CenterPanel)
 
 local PagesHolder = make("Frame", {
-	Size = UDim2.new(1, -12, 1, -46),
-	Position = UDim2.new(0, 6, 0, 42),
+	Size = UDim2.new(1, -8, 1, -46),
+	Position = UDim2.new(0, 4, 0, 42),
 	BackgroundTransparency = 1,
 	ClipsDescendants = true,
 	ZIndex = 13,
@@ -620,7 +705,7 @@ make("Frame", {
 }, RightPanel)
 
 local EditorContainer = make("Frame", {
-	Size = UDim2.new(1, -20, 1, -176),
+	Size = UDim2.new(1, -20, 1, -172),
 	Position = UDim2.new(0, 10, 0, 46),
 	BackgroundColor3 = Theme.BgInput,
 	ClipsDescendants = true,
@@ -679,8 +764,8 @@ CodeInput.FocusLost:Connect(function()
 end)
 
 local ExecuteBtn = make("TextButton", {
-	Size = UDim2.new(1, -20, 0, 38),
-	Position = UDim2.new(0, 10, 1, -122),
+	Size = UDim2.new(1, -20, 0, 36),
+	Position = UDim2.new(0, 10, 1, -118),
 	BackgroundColor3 = Theme.Blue,
 	Text = "▶   Execute",
 	Font = Enum.Font.GothamBold,
@@ -708,8 +793,8 @@ ExecuteBtn.MouseButton1Up:Connect(function()
 end)
 
 local ClearBtn = make("TextButton", {
-	Size = UDim2.new(1, -20, 0, 32),
-	Position = UDim2.new(0, 10, 1, -78),
+	Size = UDim2.new(1, -20, 0, 30),
+	Position = UDim2.new(0, 10, 1, -76),
 	BackgroundColor3 = Theme.BgCard,
 	Text = "Clear",
 	Font = Enum.Font.GothamMedium,
@@ -731,7 +816,7 @@ ClearBtn.MouseLeave:Connect(function()
 end)
 
 local StatusBox = make("Frame", {
-	Size = UDim2.new(1, -20, 0, 32),
+	Size = UDim2.new(1, -20, 0, 30),
 	Position = UDim2.new(0, 10, 1, -40),
 	BackgroundColor3 = Theme.BgInput,
 	ZIndex = 13,
@@ -761,6 +846,9 @@ local StatusLabel = make("TextLabel", {
 }, StatusBox)
 
 local function setStatus(message, color)
+	if isDestroyed then
+		return
+	end
 	local c = color or Theme.Green
 	StatusLabel.Text = "Status : " .. message
 	StatusLabel.TextColor3 = c
@@ -769,23 +857,18 @@ end
 
 local Footer = make("Frame", {
 	Name = "Footer",
-	Size = UDim2.new(1, 0, 0, 34),
-	Position = UDim2.new(0, 0, 1, -34),
+	Size = UDim2.new(1, -12, 0, 34),
+	Position = UDim2.new(0, 6, 1, -40),
 	BackgroundColor3 = Theme.BgPanel,
 	BorderSizePixel = 0,
 	ZIndex = 12,
 }, MainFrame)
-
-make("Frame", {
-	Size = UDim2.new(1, 0, 0, 1),
-	BackgroundColor3 = Theme.Border,
-	BorderSizePixel = 0,
-	ZIndex = 13,
-}, Footer)
+corner(Footer, 10)
+stroke(Footer, Theme.Border, 1, 0.25)
 
 make("TextLabel", {
-	Size = UDim2.new(0.42, 0, 1, 0),
-	Position = UDim2.new(0, 14, 0, 0),
+	Size = UDim2.new(0.28, 0, 1, 0),
+	Position = UDim2.new(0, 12, 0, 0),
 	BackgroundTransparency = 1,
 	Text = "E-404 Hub",
 	Font = Enum.Font.GothamMedium,
@@ -795,20 +878,43 @@ make("TextLabel", {
 	ZIndex = 13,
 }, Footer)
 
+local MottoContainer = make("Frame", {
+	Size = UDim2.new(0.42, 0, 1, 0),
+	Position = UDim2.new(0.29, 0, 0, 0),
+	BackgroundTransparency = 1,
+	ZIndex = 13,
+}, Footer)
+
+make("Frame", {
+	Size = UDim2.new(0.22, 0, 0, 1),
+	Position = UDim2.new(0.02, 0, 0.5, 0),
+	BackgroundColor3 = Theme.Border,
+	BorderSizePixel = 0,
+	ZIndex = 13,
+}, MottoContainer)
+
 make("TextLabel", {
-	Size = UDim2.new(0.26, 0, 1, 0),
-	Position = UDim2.new(0.37, 0, 0, 0),
+	Size = UDim2.new(0.52, 0, 1, 0),
+	Position = UDim2.new(0.24, 0, 0, 0),
 	BackgroundTransparency = 1,
 	Text = "Make Your Own Way",
 	Font = Enum.Font.GothamMedium,
 	TextSize = 11,
 	TextColor3 = Theme.SubText,
 	ZIndex = 13,
-}, Footer)
+}, MottoContainer)
+
+make("Frame", {
+	Size = UDim2.new(0.22, 0, 0, 1),
+	Position = UDim2.new(0.76, 0, 0.5, 0),
+	BackgroundColor3 = Theme.Border,
+	BorderSizePixel = 0,
+	ZIndex = 13,
+}, MottoContainer)
 
 local SocialHolder = make("Frame", {
 	Size = UDim2.fromOffset(104, 24),
-	Position = UDim2.new(1, -114, 0.5, -12),
+	Position = UDim2.new(1, -112, 0.5, -12),
 	BackgroundTransparency = 1,
 	ZIndex = 13,
 }, Footer)
@@ -872,7 +978,7 @@ local function createPage(name)
 		SortOrder = Enum.SortOrder.LayoutOrder,
 		Padding = UDim.new(0, 8),
 	}, page)
-	padding(page, 6, 18, 4, 8)
+	padding(page, 6, 16, 6, 8)
 
 	local function syncPageCanvas()
 		page.CanvasSize = UDim2.fromOffset(0, listLayout.AbsoluteContentSize.Y + 24)
@@ -895,11 +1001,8 @@ local function selectTab(name)
 		if active then
 			data.Page.Visible = true
 			data.Page.CanvasPosition = Vector2.new(0, 0)
-			playTween(ActiveIndicator, 0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out, {
-				Position = UDim2.new(0, 2, 0, (data.Order - 1) * 44 + 8),
-			})
 			playTween(data.Button, 0.18, nil, nil, { BackgroundColor3 = Theme.Blue })
-			playTween(data.Stroke, 0.18, nil, nil, { Color = Theme.Cyan, Transparency = 0.2 })
+			playTween(data.Stroke, 0.18, nil, nil, { Color = Theme.Cyan, Transparency = 0.15 })
 			playTween(data.Label, 0.18, nil, nil, { TextColor3 = Theme.Text })
 		else
 			data.Page.Visible = false
@@ -915,7 +1018,7 @@ local function addTab(name, icon)
 	local orderIndex = TabOrder
 
 	local btn = make("TextButton", {
-		Size = UDim2.new(1, 0, 0, 38),
+		Size = UDim2.new(1, 0, 0, 36),
 		BackgroundColor3 = Theme.BgCard,
 		Text = "",
 		AutoButtonColor = false,
@@ -927,7 +1030,7 @@ local function addTab(name, icon)
 
 	local lbl = make("TextLabel", {
 		Size = UDim2.new(1, -20, 1, 0),
-		Position = UDim2.new(0, 14, 0, 0),
+		Position = UDim2.new(0, 12, 0, 0),
 		BackgroundTransparency = 1,
 		Text = icon .. "   " .. name,
 		Font = Enum.Font.GothamMedium,
@@ -971,7 +1074,7 @@ local cardOrder = 0
 local function addActionCard(parent, iconText, accentColor, title, subtitle, buttonText, onClick)
 	cardOrder = cardOrder + 1
 	local card = make("Frame", {
-		Size = UDim2.new(1, 0, 0, 64),
+		Size = UDim2.new(1, 0, 0, 62),
 		BackgroundColor3 = Theme.BgCard,
 		LayoutOrder = cardOrder,
 		ZIndex = 15,
@@ -980,8 +1083,8 @@ local function addActionCard(parent, iconText, accentColor, title, subtitle, but
 	local cardStroke = stroke(card, Theme.Border, 1)
 
 	local iconBox = make("Frame", {
-		Size = UDim2.fromOffset(42, 42),
-		Position = UDim2.new(0, 10, 0.5, -21),
+		Size = UDim2.fromOffset(40, 40),
+		Position = UDim2.new(0, 10, 0.5, -20),
 		BackgroundColor3 = Theme.BgInput,
 		ZIndex = 16,
 	}, card)
@@ -999,8 +1102,8 @@ local function addActionCard(parent, iconText, accentColor, title, subtitle, but
 	}, iconBox)
 
 	make("TextLabel", {
-		Size = UDim2.new(1, -154, 0, 20),
-		Position = UDim2.new(0, 62, 0, 12),
+		Size = UDim2.new(1, -152, 0, 20),
+		Position = UDim2.new(0, 60, 0, 11),
 		BackgroundTransparency = 1,
 		Text = title,
 		Font = Enum.Font.GothamBold,
@@ -1012,8 +1115,8 @@ local function addActionCard(parent, iconText, accentColor, title, subtitle, but
 	}, card)
 
 	make("TextLabel", {
-		Size = UDim2.new(1, -154, 0, 16),
-		Position = UDim2.new(0, 62, 0, 34),
+		Size = UDim2.new(1, -152, 0, 16),
+		Position = UDim2.new(0, 60, 0, 33),
 		BackgroundTransparency = 1,
 		Text = subtitle,
 		Font = Enum.Font.Gotham,
@@ -1067,7 +1170,7 @@ local function addToggleCard(parent, title, subtitle, initialState, onChanged)
 	local state = initialState
 
 	local card = make("Frame", {
-		Size = UDim2.new(1, 0, 0, 58),
+		Size = UDim2.new(1, 0, 0, 56),
 		BackgroundColor3 = Theme.BgCard,
 		LayoutOrder = cardOrder,
 		ZIndex = 15,
@@ -1077,7 +1180,7 @@ local function addToggleCard(parent, title, subtitle, initialState, onChanged)
 
 	make("TextLabel", {
 		Size = UDim2.new(1, -84, 0, 20),
-		Position = UDim2.new(0, 14, 0, 10),
+		Position = UDim2.new(0, 14, 0, 9),
 		BackgroundTransparency = 1,
 		Text = title,
 		Font = Enum.Font.GothamBold,
@@ -1089,7 +1192,7 @@ local function addToggleCard(parent, title, subtitle, initialState, onChanged)
 
 	make("TextLabel", {
 		Size = UDim2.new(1, -84, 0, 16),
-		Position = UDim2.new(0, 14, 0, 31),
+		Position = UDim2.new(0, 14, 0, 30),
 		BackgroundTransparency = 1,
 		Text = subtitle,
 		Font = Enum.Font.Gotham,
@@ -1249,9 +1352,9 @@ ScaleBtn.MouseButton1Click:Connect(function()
 	setStatus("Scale " .. tostring(Config.UserScale) .. "x", Theme.Cyan)
 end)
 
-addActionCard(SettingsPage, "RS", Theme.Red, "Reset Layout Position", "Center window and reset floating button", "Reset", function()
+addActionCard(SettingsPage, "RS", Theme.Red, "Reset Layout Position", "Center window and reset toggle button", "Reset", function()
 	MainFrame.Position = UDim2.fromScale(0.5, 0.5)
-	ToggleButton.Position = UDim2.new(0, 18, 0.5, -29)
+	ToggleButton.Position = UDim2.new(0, 18, 0.5, -20)
 	setStatus("Position Reset!", Theme.Green)
 	notify("Settings", "Window & toggle position reset", Theme.Green)
 end)
@@ -1319,13 +1422,14 @@ local isOpen = true
 local isAnimatingOpen = false
 
 local function setMenuOpen(openState)
-	if isAnimatingOpen then
+	if isDestroyed or isAnimatingOpen then
 		return
 	end
 	isOpen = openState
 	if openState then
 		isAnimatingOpen = true
 		updateScale()
+		ToggleButton.Visible = false
 		MainFrame.Visible = true
 		if Config.Animations then
 			MainUIScale.Scale = targetBaseScale * 0.88
@@ -1351,17 +1455,41 @@ local function setMenuOpen(openState)
 			})
 			if tw then
 				tw.Completed:Connect(function()
+					if isDestroyed then
+						return
+					end
 					MainFrame.Visible = false
 					MainUIScale.Scale = targetBaseScale
+					ToggleButton.Visible = true
+					ToggleScale.Scale = 0.88
+					playTween(ToggleScale, 0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out, { Scale = 1 })
 					isAnimatingOpen = false
 				end)
 			else
 				MainFrame.Visible = false
+				ToggleButton.Visible = true
 				isAnimatingOpen = false
 			end
 		else
 			MainFrame.Visible = false
+			ToggleButton.Visible = true
 		end
+	end
+end
+
+local function destroyMenu()
+	if isDestroyed then
+		return
+	end
+	isDestroyed = true
+	for _, conn in ipairs(Connections) do
+		if conn and conn.Connected then
+			conn:Disconnect()
+		end
+	end
+	table.clear(Connections)
+	if ScreenGui and ScreenGui.Parent then
+		ScreenGui:Destroy()
 	end
 end
 
@@ -1370,7 +1498,7 @@ MinBtn.MouseButton1Click:Connect(function()
 end)
 
 CloseBtn.MouseButton1Click:Connect(function()
-	setMenuOpen(false)
+	destroyMenu()
 end)
 
 MaxBtn.MouseButton1Click:Connect(function()
@@ -1379,7 +1507,10 @@ MaxBtn.MouseButton1Click:Connect(function()
 	updateScale()
 end)
 
-UserInputService.InputBegan:Connect(function(input, gameProcessed)
+trackConn(UserInputService.InputBegan:Connect(function(input, gameProcessed)
+	if isDestroyed then
+		return
+	end
 	if isCapturingKey and input.UserInputType == Enum.UserInputType.Keyboard then
 		isCapturingKey = false
 		if input.KeyCode ~= Enum.KeyCode.Escape and input.KeyCode ~= Enum.KeyCode.Unknown then
@@ -1399,7 +1530,7 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 	if input.KeyCode == Config.ToggleKey then
 		setMenuOpen(not isOpen)
 	end
-end)
+end))
 
 do
 	local dragging = false
@@ -1408,7 +1539,7 @@ do
 	local startPos = UDim2.new()
 
 	TopBar.InputBegan:Connect(function(input)
-		if Config.DragLocked then
+		if isDestroyed or Config.DragLocked then
 			return
 		end
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
@@ -1419,8 +1550,8 @@ do
 		end
 	end)
 
-	UserInputService.InputChanged:Connect(function(input)
-		if not dragging or not activeInput then
+	trackConn(UserInputService.InputChanged:Connect(function(input)
+		if isDestroyed or not dragging or not activeInput then
 			return
 		end
 		local isSameTouch = (activeInput.UserInputType == Enum.UserInputType.Touch and input == activeInput)
@@ -1435,10 +1566,10 @@ do
 			)
 			MainFrame.Position = clampMainFramePosition(nextPos)
 		end
-	end)
+	end))
 
-	UserInputService.InputEnded:Connect(function(input)
-		if not dragging or not activeInput then
+	trackConn(UserInputService.InputEnded:Connect(function(input)
+		if isDestroyed or not dragging or not activeInput then
 			return
 		end
 		local isSameTouch = (activeInput.UserInputType == Enum.UserInputType.Touch and input == activeInput)
@@ -1447,7 +1578,7 @@ do
 			dragging = false
 			activeInput = nil
 		end
-	end)
+	end))
 end
 
 do
@@ -1457,7 +1588,7 @@ do
 	local startPos = UDim2.new()
 
 	ToggleButton.MouseEnter:Connect(function()
-		playTween(ToggleScale, 0.14, Enum.EasingStyle.Back, nil, { Scale = 1.07 })
+		playTween(ToggleScale, 0.14, Enum.EasingStyle.Back, nil, { Scale = 1.05 })
 	end)
 
 	ToggleButton.MouseLeave:Connect(function()
@@ -1465,17 +1596,20 @@ do
 	end)
 
 	ToggleButton.InputBegan:Connect(function(input)
+		if isDestroyed then
+			return
+		end
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			dragging = true
 			activeInput = input
 			dragStart = input.Position
 			startPos = ToggleButton.Position
-			playTween(ToggleScale, 0.08, nil, nil, { Scale = 0.93 })
+			playTween(ToggleScale, 0.08, nil, nil, { Scale = 0.94 })
 		end
 	end)
 
-	UserInputService.InputChanged:Connect(function(input)
-		if not dragging or not activeInput then
+	trackConn(UserInputService.InputChanged:Connect(function(input)
+		if isDestroyed or not dragging or not activeInput then
 			return
 		end
 		local isSameTouch = (activeInput.UserInputType == Enum.UserInputType.Touch and input == activeInput)
@@ -1490,10 +1624,10 @@ do
 			)
 			ToggleButton.Position = clampTogglePosition(nextPos)
 		end
-	end)
+	end))
 
-	UserInputService.InputEnded:Connect(function(input)
-		if not dragging or not activeInput then
+	trackConn(UserInputService.InputEnded:Connect(function(input)
+		if isDestroyed or not dragging or not activeInput then
 			return
 		end
 		local isSameTouch = (activeInput.UserInputType == Enum.UserInputType.Touch and input == activeInput)
@@ -1504,16 +1638,16 @@ do
 			playTween(ToggleScale, 0.14, Enum.EasingStyle.Back, nil, { Scale = 1 })
 			local dist = (input.Position - dragStart).Magnitude
 			if dist < 8 then
-				setMenuOpen(not isOpen)
+				setMenuOpen(true)
 			end
 		end
-	end)
+	end))
 end
 
 local neonConn
 neonConn = RunService.RenderStepped:Connect(function(dt)
-	if not ScreenGui.Parent then
-		if neonConn then
+	if isDestroyed or not ScreenGui.Parent then
+		if neonConn and neonConn.Connected then
 			neonConn:Disconnect()
 		end
 		return
@@ -1524,6 +1658,62 @@ neonConn = RunService.RenderStepped:Connect(function(dt)
 		end
 	end
 end)
+trackConn(neonConn)
+
+local function applyLogoAsset(assetId)
+	if isDestroyed or not ScreenGui.Parent or type(assetId) ~= "string" or assetId == "" then
+		return
+	end
+	TopLogoImg.Image = assetId
+	TopLogoImg.Visible = true
+	TopLogoFallback.Visible = false
+
+	ToggleLogoImg.Image = assetId
+	ToggleLogoImg.Visible = true
+	ToggleLogoFallback.Visible = false
+end
+
+task.spawn(function()
+	local getAsset = getcustomasset or getsynasset
+	if type(getAsset) ~= "function" then
+		return
+	end
+
+	if type(isfile) == "function" and isfile(LOGO_CACHE_FILE) then
+		local okCached, cachedAsset = pcall(getAsset, LOGO_CACHE_FILE)
+		if okCached and type(cachedAsset) == "string" and cachedAsset ~= "" then
+			applyLogoAsset(cachedAsset)
+			return
+		end
+	end
+
+	if type(writefile) ~= "function" then
+		return
+	end
+
+	local okHttp, rawB64 = pcall(function()
+		return game:HttpGet(LOGO_URL)
+	end)
+	if not okHttp or type(rawB64) ~= "string" or rawB64 == "" then
+		return
+	end
+
+	local cleanedB64 = rawB64:gsub("^data:image/[^;]+;base64,", ""):gsub("%s+", "")
+	local decodedBytes = decodeBase64(cleanedB64)
+	if type(decodedBytes) ~= "string" or #decodedBytes < 8 then
+		return
+	end
+
+	local okWrite = pcall(writefile, LOGO_CACHE_FILE, decodedBytes)
+	if not okWrite then
+		return
+	end
+
+	local okAsset, assetId = pcall(getAsset, LOGO_CACHE_FILE)
+	if okAsset and type(assetId) == "string" and assetId ~= "" then
+		applyLogoAsset(assetId)
+	end
+end)
 
 selectTab("Home")
-notify("E-404 Hub", "Loaded • Tap button or press " .. Config.ToggleKey.Name, Theme.Cyan)
+notify("E-404 Hub", "Loaded • Tap - to minimize or press " .. Config.ToggleKey.Name, Theme.Cyan)
