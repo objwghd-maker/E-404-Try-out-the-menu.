@@ -50,8 +50,11 @@ local Translations = {
 		StatusPressKey = "Press any key",
 		StatusCancelled = "Cancelled",
 		StatusPosReset = "Position Reset!",
-		ProfileId = "UserId: ",
-		ProfileAge = "Account Age: ",
+		LiveBadge = "LIVE SCAN",
+		ProfileId = "UserId",
+		ProfileAge = "Account Age",
+		ProfileRig = "Rig",
+		ProfileHp = "HP",
 		Days = " days",
 		LoadingChar = "Loading...",
 		Module01Title = "Module Preset 01",
@@ -125,8 +128,11 @@ local Translations = {
 		StatusPressKey = "กดปุ่มที่ต้องการ",
 		StatusCancelled = "ยกเลิกแล้ว",
 		StatusPosReset = "รีเซ็ตตำแหน่งแล้ว!",
-		ProfileId = "ไอดี: ",
-		ProfileAge = "อายุบัญชี: ",
+		LiveBadge = "สแกนสด",
+		ProfileId = "ไอดี",
+		ProfileAge = "อายุบัญชี",
+		ProfileRig = "โครงสร้าง",
+		ProfileHp = "พลังชีวิต",
 		Days = " วัน",
 		LoadingChar = "กำลังโหลด...",
 		Module01Title = "โมดูลพื้นฐาน 01",
@@ -195,20 +201,26 @@ local HubCallbacks = {
 }
 
 local Theme = {
-	BgDeep = Color3.fromRGB(7, 9, 17),
-	BgPanel = Color3.fromRGB(12, 17, 30),
-	BgCard = Color3.fromRGB(18, 25, 44),
-	BgCardHover = Color3.fromRGB(25, 34, 58),
-	BgInput = Color3.fromRGB(8, 11, 20),
+	BgDeep = Color3.fromRGB(6, 8, 16),
+	BgPanel = Color3.fromRGB(13, 18, 32),
+	BgPanelTop = Color3.fromRGB(20, 28, 48),
+	BgPanelBot = Color3.fromRGB(9, 13, 24),
+	BgCard = Color3.fromRGB(18, 26, 46),
+	BgCardTop = Color3.fromRGB(24, 34, 58),
+	BgCardBot = Color3.fromRGB(13, 19, 34),
+	BgCardHover = Color3.fromRGB(28, 39, 68),
+	BgInput = Color3.fromRGB(7, 10, 19),
 	Blue = Color3.fromRGB(29, 107, 255),
-	Cyan = Color3.fromRGB(0, 198, 255),
-	Red = Color3.fromRGB(255, 32, 72),
-	Green = Color3.fromRGB(46, 225, 122),
-	Amber = Color3.fromRGB(255, 184, 46),
-	Text = Color3.fromRGB(242, 246, 255),
-	SubText = Color3.fromRGB(146, 162, 194),
-	Border = Color3.fromRGB(36, 48, 78),
-	SwitchOff = Color3.fromRGB(40, 49, 74),
+	RoyalBlue = Color3.fromRGB(20, 76, 224),
+	Cyan = Color3.fromRGB(0, 212, 255),
+	Red = Color3.fromRGB(255, 38, 82),
+	Green = Color3.fromRGB(46, 228, 132),
+	Amber = Color3.fromRGB(255, 186, 54),
+	Text = Color3.fromRGB(244, 248, 255),
+	SubText = Color3.fromRGB(152, 168, 202),
+	Border = Color3.fromRGB(40, 54, 88),
+	BorderBright = Color3.fromRGB(64, 88, 142),
+	SwitchOff = Color3.fromRGB(36, 46, 72),
 }
 
 local function make(className, props, parent)
@@ -246,6 +258,36 @@ local function padding(parent, top, bottom, left, right)
 	}, parent)
 end
 
+local function addSurfaceGradient(parent, topColor, bottomColor, rotation)
+	return make("UIGradient", {
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, topColor or Theme.BgPanelTop),
+			ColorSequenceKeypoint.new(1, bottomColor or Theme.BgPanelBot),
+		}),
+		Rotation = rotation or 90,
+	}, parent)
+end
+
+local function addTopSheen(parent, zIndex, alpha)
+	local sheen = make("Frame", {
+		Size = UDim2.new(1, -18, 0, 1),
+		Position = UDim2.new(0, 9, 0, 1),
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+		BackgroundTransparency = alpha or 0.78,
+		BorderSizePixel = 0,
+		ZIndex = zIndex or 16,
+	}, parent)
+	make("UIGradient", {
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.25, 0),
+			NumberSequenceKeypoint.new(0.75, 0),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+	}, sheen)
+	return sheen
+end
+
 local NeonGradients = {}
 
 local function addNeonBorder(parent, thickness, rotation)
@@ -263,13 +305,14 @@ local function addNeonBorder(parent, thickness, rotation)
 	return st, grad
 end
 
-local function addButtonGradient(parent)
+local function addButtonGradient(parent, accentA, accentB)
 	return make("UIGradient", {
 		Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Theme.Cyan),
-			ColorSequenceKeypoint.new(1, Theme.Blue),
+			ColorSequenceKeypoint.new(0, accentA or Theme.Cyan),
+			ColorSequenceKeypoint.new(0.55, Theme.Blue),
+			ColorSequenceKeypoint.new(1, accentB or Theme.RoyalBlue),
 		}),
-		Rotation = 18,
+		Rotation = 20,
 	}, parent)
 end
 
@@ -375,6 +418,8 @@ local ScreenGui = make("ScreenGui", {
 local isDestroyed = false
 local Connections = {}
 local LocaleListeners = {}
+local CanvasSyncCallbacks = {}
+local CleanupCallbacks = {}
 
 local function trackConn(conn)
 	if conn then
@@ -385,6 +430,12 @@ end
 
 local function onLocale(fn)
 	table.insert(LocaleListeners, fn)
+end
+
+local function syncAllCanvases()
+	for _, fn in ipairs(CanvasSyncCallbacks) do
+		fn()
+	end
 end
 
 local ToastContainer = make("Frame", {
@@ -413,14 +464,16 @@ local function notify(title, message, accentColor)
 
 	local toast = make("Frame", {
 		Size = UDim2.fromOffset(265, 58),
-		BackgroundColor3 = Theme.BgPanel,
-		BackgroundTransparency = 0.05,
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+		BackgroundTransparency = 0.04,
 		LayoutOrder = toastOrder,
 		ClipsDescendants = true,
 		ZIndex = 61,
 	}, ToastContainer)
 	corner(toast, 10)
-	stroke(toast, accent, 1.2, 0.25)
+	addSurfaceGradient(toast, Theme.BgPanelTop, Theme.BgPanelBot, 90)
+	stroke(toast, accent, 1.3, 0.2)
+	addTopSheen(toast, 63, 0.8)
 
 	local bar = make("Frame", {
 		Size = UDim2.new(0, 3, 1, -16),
@@ -476,58 +529,59 @@ local function notify(title, message, accentColor)
 	end)
 end
 
+-- Square full-logo toggle button (no E-404 text)
 local ToggleButton = make("TextButton", {
 	Name = "ToggleButton",
-	Size = UDim2.fromOffset(112, 40),
-	Position = UDim2.new(0, 18, 0.5, -20),
-	BackgroundColor3 = Theme.BgPanel,
+	Size = UDim2.fromOffset(56, 56),
+	Position = UDim2.new(0, 18, 0.5, -28),
+	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 	Text = "",
 	AutoButtonColor = false,
 	Visible = false,
 	ZIndex = 40,
 }, ScreenGui)
-corner(ToggleButton, 11)
-addNeonBorder(ToggleButton, 2, 35)
+corner(ToggleButton, 14)
+addSurfaceGradient(ToggleButton, Color3.fromRGB(20, 29, 52), Color3.fromRGB(7, 10, 20), 135)
+addNeonBorder(ToggleButton, 2.4, 35)
+addTopSheen(ToggleButton, 44, 0.72)
+
+local ToggleInnerStage = make("Frame", {
+	Name = "ToggleInnerStage",
+	Size = UDim2.new(1, -6, 1, -6),
+	Position = UDim2.fromOffset(3, 3),
+	BackgroundColor3 = Theme.BgInput,
+	ClipsDescendants = true,
+	ZIndex = 41,
+}, ToggleButton)
+corner(ToggleInnerStage, 11)
+stroke(ToggleInnerStage, Theme.Cyan, 1, 0.55)
 
 local ToggleLogoImg = make("ImageLabel", {
-	Size = UDim2.fromOffset(26, 26),
-	Position = UDim2.new(0, 7, 0.5, -13),
-	BackgroundColor3 = Theme.BgCard,
+	Name = "ToggleLogoImg",
+	Size = UDim2.new(1, -4, 1, -4),
+	Position = UDim2.fromOffset(2, 2),
+	BackgroundTransparency = 1,
 	ScaleType = Enum.ScaleType.Fit,
 	Image = "",
 	Visible = false,
 	ZIndex = 42,
-}, ToggleButton)
-corner(ToggleLogoImg, 7)
+}, ToggleInnerStage)
+corner(ToggleLogoImg, 9)
 
 local ToggleLogoFallback = make("TextLabel", {
-	Size = UDim2.fromOffset(26, 26),
-	Position = UDim2.new(0, 7, 0.5, -13),
-	BackgroundColor3 = Theme.BgCard,
-	Text = "E",
+	Size = UDim2.fromScale(1, 1),
+	BackgroundTransparency = 1,
+	Text = "E4",
 	Font = Enum.Font.GothamBlack,
-	TextSize = 13,
+	TextSize = 18,
 	TextColor3 = Theme.Cyan,
 	ZIndex = 42,
-}, ToggleButton)
-corner(ToggleLogoFallback, 7)
-
-make("TextLabel", {
-	Size = UDim2.new(1, -46, 1, 0),
-	Position = UDim2.new(0, 40, 0, 0),
-	BackgroundTransparency = 1,
-	Text = "E-404",
-	Font = Enum.Font.GothamBlack,
-	TextSize = 13,
-	TextXAlignment = Enum.TextXAlignment.Left,
-	TextColor3 = Theme.Text,
-	ZIndex = 42,
-}, ToggleButton)
+}, ToggleInnerStage)
 
 local ToggleScale = make("UIScale", { Scale = 1 }, ToggleButton)
 
-local MAIN_WIDTH = 740
-local MAIN_HEIGHT = 424
+local MAIN_WIDTH = 760
+local MAIN_HEIGHT = 456
 local CORE_TOP_SAFE = 52
 
 local MainFrame = make("Frame", {
@@ -540,8 +594,8 @@ local MainFrame = make("Frame", {
 	ClipsDescendants = false,
 	ZIndex = 10,
 }, ScreenGui)
-corner(MainFrame, 14)
-addNeonBorder(MainFrame, 2, 20)
+corner(MainFrame, 15)
+addNeonBorder(MainFrame, 2.2, 20)
 
 local MainUIScale = make("UIScale", { Scale = 1 }, MainFrame)
 local targetBaseScale = 1
@@ -559,7 +613,7 @@ local function getScaleBounds()
 	local maxW = math.max(360, vp.X * 0.94)
 	local maxH = math.max(240, vp.Y - CORE_TOP_SAFE - 18)
 	local fitBase = math.min(1, maxW / MAIN_WIDTH, (vp.Y * 0.80) / MAIN_HEIGHT)
-	local minScale = math.max(0.52, math.min(fitBase * 0.78, 0.62))
+	local minScale = math.max(0.50, math.min(fitBase * 0.78, 0.62))
 	local maxScale = math.clamp(math.min(1.38, maxW / MAIN_WIDTH, maxH / MAIN_HEIGHT), minScale, 1.38)
 	return fitBase, minScale, maxScale
 end
@@ -572,7 +626,7 @@ local function clampMainFramePosition(desiredPos, overrideScale)
 	local anchor = MainFrame.AnchorPoint
 
 	local grabX = math.min(52, w * 0.5)
-	local grabBottom = math.max(36, math.min(50 * scale, h * 0.5))
+	local grabBottom = math.max(36, math.min(54 * scale, h * 0.5))
 
 	local minX = grabX - w * (1 - anchor.X)
 	local maxX = vp.X - grabX + w * anchor.X
@@ -589,12 +643,12 @@ end
 local function clampTogglePosition(desiredPos)
 	local vp = getViewportSize()
 	local absSize = ToggleButton.AbsoluteSize
-	local w = absSize.X > 0 and absSize.X or 112
-	local h = absSize.Y > 0 and absSize.Y or 40
+	local w = absSize.X > 0 and absSize.X or 56
+	local h = absSize.Y > 0 and absSize.Y or 56
 	local anchor = ToggleButton.AnchorPoint
 
-	local grabX = math.min(28, w * 0.5)
-	local grabY = math.min(20, h * 0.5)
+	local grabX = math.min(24, w * 0.5)
+	local grabY = math.min(24, h * 0.5)
 
 	local minX = grabX - w * (1 - anchor.X)
 	local maxX = vp.X - grabX + w * anchor.X
@@ -628,6 +682,7 @@ local function updateScale()
 	MainUIScale.Scale = targetBaseScale
 	MainFrame.Position = clampMainFramePosition(MainFrame.Position, targetBaseScale)
 	ToggleButton.Position = clampTogglePosition(ToggleButton.Position)
+	syncAllCanvases()
 end
 
 updateScale()
@@ -638,21 +693,23 @@ end
 
 local TopBar = make("Frame", {
 	Name = "TopBar",
-	Size = UDim2.new(1, -12, 0, 44),
-	Position = UDim2.new(0, 6, 0, 6),
-	BackgroundColor3 = Theme.BgPanel,
+	Size = UDim2.new(1, -14, 0, 52),
+	Position = UDim2.new(0, 7, 0, 7),
+	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 	BorderSizePixel = 0,
 	ZIndex = 12,
 }, MainFrame)
-corner(TopBar, 10)
-stroke(TopBar, Theme.Border, 1, 0.25)
+corner(TopBar, 11)
+addSurfaceGradient(TopBar, Theme.BgPanelTop, Theme.BgPanelBot, 90)
+stroke(TopBar, Theme.BorderBright, 1, 0.28)
+addTopSheen(TopBar, 14, 0.76)
 
 local TopGlow = make("Frame", {
-	Size = UDim2.new(0.42, 0, 0, 2),
-	Position = UDim2.new(0, 14, 0, 0),
+	Size = UDim2.new(0.45, 0, 0, 2),
+	Position = UDim2.new(0, 16, 0, 0),
 	BackgroundColor3 = Theme.Cyan,
 	BorderSizePixel = 0,
-	ZIndex = 14,
+	ZIndex = 15,
 }, TopBar)
 corner(TopGlow, 1)
 make("UIGradient", {
@@ -663,44 +720,71 @@ make("UIGradient", {
 	}),
 }, TopGlow)
 
+local TopLogoFrame = make("Frame", {
+	Name = "TopLogoFrame",
+	Size = UDim2.fromOffset(40, 40),
+	Position = UDim2.new(0, 8, 0.5, -20),
+	BackgroundColor3 = Theme.BgInput,
+	ClipsDescendants = true,
+	ZIndex = 14,
+}, TopBar)
+corner(TopLogoFrame, 10)
+local topLogoStroke = stroke(TopLogoFrame, Color3.fromRGB(255, 255, 255), 1.4, 0.15)
+make("UIGradient", {
+	Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Theme.Cyan),
+		ColorSequenceKeypoint.new(0.55, Theme.Blue),
+		ColorSequenceKeypoint.new(1, Theme.Red),
+	}),
+	Rotation = 35,
+}, topLogoStroke)
+
 local TopLogoImg = make("ImageLabel", {
-	Size = UDim2.fromOffset(28, 28),
-	Position = UDim2.new(0, 12, 0.5, -14),
-	BackgroundColor3 = Theme.BgCard,
+	Name = "TopLogoImg",
+	Size = UDim2.new(1, -4, 1, -4),
+	Position = UDim2.fromOffset(2, 2),
+	BackgroundTransparency = 1,
 	ScaleType = Enum.ScaleType.Fit,
 	Image = "",
 	Visible = false,
-	ZIndex = 14,
-}, TopBar)
-corner(TopLogoImg, 7)
+	ZIndex = 15,
+}, TopLogoFrame)
+corner(TopLogoImg, 8)
 
 local TopLogoFallback = make("TextLabel", {
-	Size = UDim2.fromOffset(28, 28),
-	Position = UDim2.new(0, 12, 0.5, -14),
-	BackgroundColor3 = Theme.BgCard,
-	Text = "E",
+	Size = UDim2.fromScale(1, 1),
+	BackgroundTransparency = 1,
+	Text = "E4",
 	Font = Enum.Font.GothamBlack,
-	TextSize = 15,
+	TextSize = 16,
 	TextColor3 = Theme.Cyan,
+	ZIndex = 15,
+}, TopLogoFrame)
+
+make("Frame", {
+	Size = UDim2.fromOffset(1, 24),
+	Position = UDim2.new(0, 56, 0.5, -12),
+	BackgroundColor3 = Theme.BorderBright,
+	BackgroundTransparency = 0.25,
+	BorderSizePixel = 0,
 	ZIndex = 14,
 }, TopBar)
-corner(TopLogoFallback, 7)
 
 make("TextLabel", {
-	Size = UDim2.new(0, 240, 1, 0),
-	Position = UDim2.new(0, 48, 0, 0),
+	Size = UDim2.new(0, 260, 1, 0),
+	Position = UDim2.new(0, 66, 0, 0),
 	BackgroundTransparency = 1,
 	Text = "E-404 Hub",
-	Font = Enum.Font.GothamBold,
-	TextSize = 15,
+	Font = Enum.Font.GothamBlack,
+	TextSize = 16,
 	TextXAlignment = Enum.TextXAlignment.Left,
 	TextColor3 = Theme.Text,
-	ZIndex = 13,
+	ZIndex = 14,
 }, TopBar)
 
 local WindowControls = make("Frame", {
-	Size = UDim2.fromOffset(108, 28),
-	Position = UDim2.new(1, -118, 0.5, -14),
+	Size = UDim2.fromOffset(122, 32),
+	Position = UDim2.new(1, -130, 0.5, -16),
 	BackgroundTransparency = 1,
 	ZIndex = 13,
 }, TopBar)
@@ -711,10 +795,10 @@ make("UIListLayout", {
 	Padding = UDim.new(0, 6),
 }, WindowControls)
 
-local function makeWindowButton(symbol, bg, hoverBg, fg, width)
+local function makeWindowButton(symbol, topBg, botBg, hoverTopBg, fg, borderHover, width)
 	local btn = make("TextButton", {
-		Size = UDim2.fromOffset(width or 28, 28),
-		BackgroundColor3 = bg,
+		Size = UDim2.fromOffset(width or 32, 32),
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 		Text = symbol,
 		Font = Enum.Font.GothamBold,
 		TextSize = 12,
@@ -722,43 +806,61 @@ local function makeWindowButton(symbol, bg, hoverBg, fg, width)
 		AutoButtonColor = false,
 		ZIndex = 14,
 	}, WindowControls)
-	corner(btn, 7)
-	local st = stroke(btn, Theme.Border, 1)
+	corner(btn, 8)
+	local grad = addSurfaceGradient(btn, topBg, botBg, 90)
+	local st = stroke(btn, Theme.BorderBright, 1, 0.2)
+	addTopSheen(btn, 15, 0.78)
+	local wScale = make("UIScale", { Scale = 1 }, btn)
+
 	btn.MouseEnter:Connect(function()
-		playTween(btn, 0.14, nil, nil, { BackgroundColor3 = hoverBg })
-		playTween(st, 0.14, nil, nil, { Color = fg })
+		grad.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, hoverTopBg),
+			ColorSequenceKeypoint.new(1, botBg),
+		})
+		playTween(st, 0.14, nil, nil, { Color = borderHover or fg, Transparency = 0 })
 	end)
 	btn.MouseLeave:Connect(function()
-		playTween(btn, 0.14, nil, nil, { BackgroundColor3 = bg })
-		playTween(st, 0.14, nil, nil, { Color = Theme.Border })
+		grad.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, topBg),
+			ColorSequenceKeypoint.new(1, botBg),
+		})
+		playTween(st, 0.14, nil, nil, { Color = Theme.BorderBright, Transparency = 0.2 })
+	end)
+	btn.MouseButton1Down:Connect(function()
+		playTween(wScale, 0.08, nil, nil, { Scale = 0.92 })
+	end)
+	btn.MouseButton1Up:Connect(function()
+		playTween(wScale, 0.12, Enum.EasingStyle.Back, nil, { Scale = 1 })
 	end)
 	return btn
 end
 
-local MinBtn = makeWindowButton("-", Theme.BgCard, Theme.BgCardHover, Theme.Text, 28)
-local LangBtn = makeWindowButton("EN", Theme.BgCard, Theme.BgCardHover, Theme.Cyan, 36)
-local CloseBtn = makeWindowButton("X", Color3.fromRGB(48, 16, 26), Color3.fromRGB(85, 22, 38), Theme.Red, 28)
+local MinBtn = makeWindowButton("-", Theme.BgCardTop, Theme.BgCardBot, Theme.BgCardHover, Theme.Text, Theme.Cyan, 32)
+local LangBtn = makeWindowButton("EN", Theme.BgCardTop, Theme.BgCardBot, Theme.BgCardHover, Theme.Cyan, Theme.Cyan, 42)
+local CloseBtn = makeWindowButton("X", Color3.fromRGB(64, 18, 32), Color3.fromRGB(36, 10, 18), Color3.fromRGB(108, 24, 46), Theme.Red, Theme.Red, 32)
 
 local Body = make("Frame", {
 	Name = "Body",
-	Size = UDim2.new(1, -12, 1, -102),
-	Position = UDim2.new(0, 6, 0, 56),
+	Size = UDim2.new(1, -14, 1, -110),
+	Position = UDim2.new(0, 7, 0, 65),
 	BackgroundTransparency = 1,
 	ZIndex = 11,
 }, MainFrame)
 
 local Sidebar = make("Frame", {
 	Name = "Sidebar",
-	Size = UDim2.new(0, 144, 1, 0),
-	BackgroundColor3 = Theme.BgPanel,
+	Size = UDim2.new(0, 148, 1, 0),
+	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 	ZIndex = 12,
 }, Body)
-corner(Sidebar, 10)
-stroke(Sidebar, Theme.Border, 1)
+corner(Sidebar, 11)
+addSurfaceGradient(Sidebar, Theme.BgPanelTop, Theme.BgPanelBot, 90)
+stroke(Sidebar, Theme.BorderBright, 1, 0.28)
+addTopSheen(Sidebar, 14, 0.82)
 
 local TabButtonsHolder = make("Frame", {
-	Size = UDim2.new(1, -16, 1, -70),
-	Position = UDim2.new(0, 8, 0, 8),
+	Size = UDim2.new(1, -16, 1, -72),
+	Position = UDim2.new(0, 8, 0, 10),
 	BackgroundTransparency = 1,
 	ZIndex = 14,
 }, Sidebar)
@@ -771,34 +873,48 @@ make("UIListLayout", {
 local SidebarBrand = make("Frame", {
 	Size = UDim2.new(1, -16, 0, 44),
 	Position = UDim2.new(0, 8, 1, -52),
-	BackgroundColor3 = Theme.BgCard,
+	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 	ZIndex = 13,
 }, Sidebar)
-corner(SidebarBrand, 8)
-stroke(SidebarBrand, Theme.Border, 1, 0.35)
+corner(SidebarBrand, 9)
+addSurfaceGradient(SidebarBrand, Theme.BgCardTop, Theme.BgInput, 90)
+stroke(SidebarBrand, Theme.BorderBright, 1, 0.25)
+addTopSheen(SidebarBrand, 15, 0.8)
+
+make("Frame", {
+	Size = UDim2.new(0, 3, 0, 20),
+	Position = UDim2.new(0, 10, 0.5, -10),
+	BackgroundColor3 = Theme.Cyan,
+	BorderSizePixel = 0,
+	ZIndex = 14,
+}, SidebarBrand)
 
 make("TextLabel", {
-	Size = UDim2.fromScale(1, 1),
+	Size = UDim2.new(1, -24, 1, 0),
+	Position = UDim2.new(0, 20, 0, 0),
 	BackgroundTransparency = 1,
 	Text = "E-404 Hub",
 	Font = Enum.Font.GothamBlack,
 	TextSize = 14,
+	TextXAlignment = Enum.TextXAlignment.Left,
 	TextColor3 = Theme.Cyan,
 	ZIndex = 14,
 }, SidebarBrand)
 
 local CenterPanel = make("Frame", {
 	Name = "CenterPanel",
-	Size = UDim2.new(1, -382, 1, 0),
-	Position = UDim2.new(0, 152, 0, 0),
-	BackgroundColor3 = Theme.BgPanel,
+	Size = UDim2.new(1, -390, 1, 0),
+	Position = UDim2.new(0, 156, 0, 0),
+	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 	ZIndex = 12,
 }, Body)
-corner(CenterPanel, 10)
-stroke(CenterPanel, Theme.Border, 1)
+corner(CenterPanel, 11)
+addSurfaceGradient(CenterPanel, Theme.BgPanelTop, Theme.BgPanelBot, 90)
+stroke(CenterPanel, Theme.BorderBright, 1, 0.28)
+addTopSheen(CenterPanel, 14, 0.82)
 
 local CenterTop = make("Frame", {
-	Size = UDim2.new(1, 0, 0, 38),
+	Size = UDim2.new(1, 0, 0, 40),
 	BackgroundTransparency = 1,
 	ZIndex = 13,
 }, CenterPanel)
@@ -818,10 +934,10 @@ local CenterTitleLabel = make("TextLabel", {
 
 local CenterSubBadge = make("TextLabel", {
 	Size = UDim2.new(0, 110, 1, 0),
-	Position = UDim2.new(1, -122, 0, 0),
+	Position = UDim2.new(1, -124, 0, 0),
 	BackgroundTransparency = 1,
 	Text = tr("TabHome"),
-	Font = Enum.Font.GothamMedium,
+	Font = Enum.Font.GothamBold,
 	TextSize = 11,
 	TextXAlignment = Enum.TextXAlignment.Right,
 	TextColor3 = Theme.Cyan,
@@ -830,15 +946,16 @@ local CenterSubBadge = make("TextLabel", {
 
 make("Frame", {
 	Size = UDim2.new(1, -20, 0, 1),
-	Position = UDim2.new(0, 10, 0, 38),
-	BackgroundColor3 = Theme.Border,
+	Position = UDim2.new(0, 10, 0, 40),
+	BackgroundColor3 = Theme.BorderBright,
+	BackgroundTransparency = 0.35,
 	BorderSizePixel = 0,
 	ZIndex = 13,
 }, CenterPanel)
 
 local PagesHolder = make("Frame", {
-	Size = UDim2.new(1, -8, 1, -46),
-	Position = UDim2.new(0, 4, 0, 42),
+	Size = UDim2.new(1, -8, 1, -48),
+	Position = UDim2.new(0, 4, 0, 44),
 	BackgroundTransparency = 1,
 	ClipsDescendants = true,
 	ZIndex = 13,
@@ -846,16 +963,18 @@ local PagesHolder = make("Frame", {
 
 local RightPanel = make("Frame", {
 	Name = "RightPanel",
-	Size = UDim2.new(0, 222, 1, 0),
-	Position = UDim2.new(1, -222, 0, 0),
-	BackgroundColor3 = Theme.BgPanel,
+	Size = UDim2.new(0, 226, 1, 0),
+	Position = UDim2.new(1, -226, 0, 0),
+	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 	ZIndex = 12,
 }, Body)
-corner(RightPanel, 10)
-stroke(RightPanel, Theme.Border, 1)
+corner(RightPanel, 11)
+addSurfaceGradient(RightPanel, Theme.BgPanelTop, Theme.BgPanelBot, 90)
+stroke(RightPanel, Theme.BorderBright, 1, 0.28)
+addTopSheen(RightPanel, 14, 0.82)
 
 local CommandHeaderLabel = make("TextLabel", {
-	Size = UDim2.new(1, -20, 0, 38),
+	Size = UDim2.new(1, -20, 0, 40),
 	Position = UDim2.new(0, 12, 0, 0),
 	BackgroundTransparency = 1,
 	Text = tr("CommandTitle"),
@@ -868,21 +987,22 @@ local CommandHeaderLabel = make("TextLabel", {
 
 make("Frame", {
 	Size = UDim2.new(1, -20, 0, 1),
-	Position = UDim2.new(0, 10, 0, 38),
-	BackgroundColor3 = Theme.Border,
+	Position = UDim2.new(0, 10, 0, 40),
+	BackgroundColor3 = Theme.BorderBright,
+	BackgroundTransparency = 0.35,
 	BorderSizePixel = 0,
 	ZIndex = 13,
 }, RightPanel)
 
 local EditorContainer = make("Frame", {
-	Size = UDim2.new(1, -20, 1, -172),
-	Position = UDim2.new(0, 10, 0, 46),
+	Size = UDim2.new(1, -20, 1, -178),
+	Position = UDim2.new(0, 10, 0, 48),
 	BackgroundColor3 = Theme.BgInput,
 	ClipsDescendants = true,
 	ZIndex = 13,
 }, RightPanel)
-corner(EditorContainer, 8)
-local EditorStroke = stroke(EditorContainer, Theme.Border, 1)
+corner(EditorContainer, 9)
+local EditorStroke = stroke(EditorContainer, Theme.BorderBright, 1, 0.25)
 
 local EditorScroll = make("ScrollingFrame", {
 	Size = UDim2.new(1, -10, 1, -10),
@@ -890,7 +1010,7 @@ local EditorScroll = make("ScrollingFrame", {
 	BackgroundTransparency = 1,
 	BorderSizePixel = 0,
 	ScrollBarThickness = 3,
-	ScrollBarImageColor3 = Theme.Blue,
+	ScrollBarImageColor3 = Theme.Cyan,
 	ScrollingDirection = Enum.ScrollingDirection.Y,
 	AutomaticCanvasSize = Enum.AutomaticSize.None,
 	CanvasSize = UDim2.new(0, 0, 0, 196),
@@ -917,82 +1037,103 @@ local CodeInput = make("TextBox", {
 }, EditorScroll)
 
 local function syncEditorCanvas()
-	local contentH = math.max(180, CodeInput.TextBounds.Y + 24, CodeInput.AbsoluteSize.Y + 12)
-	EditorScroll.CanvasSize = UDim2.fromOffset(0, contentH)
+	local scale = math.max(MainUIScale.Scale, 0.1)
+	local unscaledBoundsY = CodeInput.TextBounds.Y / scale
+	local contentH = math.max(180, unscaledBoundsY + 32)
+	EditorScroll.CanvasSize = UDim2.fromOffset(0, math.ceil(contentH))
 end
 
+table.insert(CanvasSyncCallbacks, syncEditorCanvas)
 CodeInput:GetPropertyChangedSignal("Text"):Connect(syncEditorCanvas)
 CodeInput:GetPropertyChangedSignal("AbsoluteSize"):Connect(syncEditorCanvas)
 syncEditorCanvas()
 
 CodeInput.Focused:Connect(function()
-	playTween(EditorStroke, 0.15, nil, nil, { Color = Theme.Cyan })
+	playTween(EditorStroke, 0.15, nil, nil, { Color = Theme.Cyan, Transparency = 0 })
 end)
 
 CodeInput.FocusLost:Connect(function()
-	playTween(EditorStroke, 0.15, nil, nil, { Color = Theme.Border })
+	playTween(EditorStroke, 0.15, nil, nil, { Color = Theme.BorderBright, Transparency = 0.25 })
 end)
 
 local ExecuteBtn = make("TextButton", {
-	Size = UDim2.new(1, -20, 0, 36),
-	Position = UDim2.new(0, 10, 1, -118),
-	BackgroundColor3 = Theme.Blue,
+	Size = UDim2.new(1, -20, 0, 38),
+	Position = UDim2.new(0, 10, 1, -122),
+	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 	Text = tr("Execute"),
-	Font = Enum.Font.GothamBold,
+	Font = Enum.Font.GothamBlack,
 	TextSize = 13,
 	TextColor3 = Theme.Text,
 	AutoButtonColor = false,
 	ZIndex = 14,
 }, RightPanel)
-corner(ExecuteBtn, 8)
-local execStroke = stroke(ExecuteBtn, Theme.Cyan, 1, 0.25)
-addButtonGradient(ExecuteBtn)
+corner(ExecuteBtn, 9)
+local execStroke = stroke(ExecuteBtn, Theme.Cyan, 1.2, 0.18)
+addButtonGradient(ExecuteBtn, Color3.fromRGB(0, 186, 255), Color3.fromRGB(26, 82, 232))
+addTopSheen(ExecuteBtn, 15, 0.55)
 local execScale = make("UIScale", { Scale = 1 }, ExecuteBtn)
 
 ExecuteBtn.MouseEnter:Connect(function()
 	playTween(execStroke, 0.14, nil, nil, { Transparency = 0 })
+	playTween(execScale, 0.14, nil, nil, { Scale = 1.02 })
 end)
 ExecuteBtn.MouseLeave:Connect(function()
-	playTween(execStroke, 0.14, nil, nil, { Transparency = 0.25 })
+	playTween(execStroke, 0.14, nil, nil, { Transparency = 0.18 })
+	playTween(execScale, 0.14, nil, nil, { Scale = 1 })
 end)
 ExecuteBtn.MouseButton1Down:Connect(function()
-	playTween(execScale, 0.08, nil, nil, { Scale = 0.96 })
+	playTween(execScale, 0.08, nil, nil, { Scale = 0.95 })
 end)
 ExecuteBtn.MouseButton1Up:Connect(function()
-	playTween(execScale, 0.12, Enum.EasingStyle.Back, nil, { Scale = 1 })
+	playTween(execScale, 0.12, Enum.EasingStyle.Back, nil, { Scale = 1.02 })
 end)
 
 local ClearBtn = make("TextButton", {
 	Size = UDim2.new(1, -20, 0, 30),
-	Position = UDim2.new(0, 10, 1, -76),
-	BackgroundColor3 = Theme.BgCard,
+	Position = UDim2.new(0, 10, 1, -78),
+	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 	Text = tr("Clear"),
-	Font = Enum.Font.GothamMedium,
+	Font = Enum.Font.GothamBold,
 	TextSize = 12,
 	TextColor3 = Theme.Text,
 	AutoButtonColor = false,
 	ZIndex = 14,
 }, RightPanel)
 corner(ClearBtn, 8)
-local clearStroke = stroke(ClearBtn, Theme.Border, 1)
+local clearGrad = addSurfaceGradient(ClearBtn, Theme.BgCardTop, Theme.BgCardBot, 90)
+local clearStroke = stroke(ClearBtn, Theme.BorderBright, 1, 0.25)
+addTopSheen(ClearBtn, 15, 0.78)
+local clearScale = make("UIScale", { Scale = 1 }, ClearBtn)
 
 ClearBtn.MouseEnter:Connect(function()
-	playTween(ClearBtn, 0.14, nil, nil, { BackgroundColor3 = Theme.BgCardHover })
-	playTween(clearStroke, 0.14, nil, nil, { Color = Theme.SubText })
+	clearGrad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Theme.BgCardHover),
+		ColorSequenceKeypoint.new(1, Theme.BgCardBot),
+	})
+	playTween(clearStroke, 0.14, nil, nil, { Color = Theme.SubText, Transparency = 0 })
 end)
 ClearBtn.MouseLeave:Connect(function()
-	playTween(ClearBtn, 0.14, nil, nil, { BackgroundColor3 = Theme.BgCard })
-	playTween(clearStroke, 0.14, nil, nil, { Color = Theme.Border })
+	clearGrad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Theme.BgCardTop),
+		ColorSequenceKeypoint.new(1, Theme.BgCardBot),
+	})
+	playTween(clearStroke, 0.14, nil, nil, { Color = Theme.BorderBright, Transparency = 0.25 })
+end)
+ClearBtn.MouseButton1Down:Connect(function()
+	playTween(clearScale, 0.08, nil, nil, { Scale = 0.96 })
+end)
+ClearBtn.MouseButton1Up:Connect(function()
+	playTween(clearScale, 0.12, Enum.EasingStyle.Back, nil, { Scale = 1 })
 end)
 
 local StatusBox = make("Frame", {
-	Size = UDim2.new(1, -20, 0, 30),
-	Position = UDim2.new(0, 10, 1, -40),
+	Size = UDim2.new(1, -20, 0, 32),
+	Position = UDim2.new(0, 10, 1, -42),
 	BackgroundColor3 = Theme.BgInput,
 	ZIndex = 13,
 }, RightPanel)
 corner(StatusBox, 8)
-stroke(StatusBox, Theme.Border, 1)
+stroke(StatusBox, Theme.BorderBright, 1, 0.3)
 
 local StatusDot = make("Frame", {
 	Size = UDim2.fromOffset(8, 8),
@@ -1046,21 +1187,23 @@ end
 
 local Footer = make("Frame", {
 	Name = "Footer",
-	Size = UDim2.new(1, -12, 0, 34),
-	Position = UDim2.new(0, 6, 1, -40),
-	BackgroundColor3 = Theme.BgPanel,
+	Size = UDim2.new(1, -14, 0, 34),
+	Position = UDim2.new(0, 7, 1, -41),
+	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 	BorderSizePixel = 0,
 	ZIndex = 12,
 }, MainFrame)
 corner(Footer, 10)
-stroke(Footer, Theme.Border, 1, 0.25)
+addSurfaceGradient(Footer, Theme.BgPanelTop, Theme.BgPanelBot, 90)
+stroke(Footer, Theme.BorderBright, 1, 0.28)
+addTopSheen(Footer, 14, 0.84)
 
 make("TextLabel", {
 	Size = UDim2.new(0.28, 0, 1, 0),
 	Position = UDim2.new(0, 12, 0, 0),
 	BackgroundTransparency = 1,
 	Text = "E-404 Hub",
-	Font = Enum.Font.GothamMedium,
+	Font = Enum.Font.GothamBold,
 	TextSize = 11,
 	TextXAlignment = Enum.TextXAlignment.Left,
 	TextColor3 = Theme.Cyan,
@@ -1075,16 +1218,16 @@ local MottoContainer = make("Frame", {
 }, Footer)
 
 make("Frame", {
-	Size = UDim2.new(0.22, 0, 0, 1),
+	Size = UDim2.new(0.20, 0, 0, 1),
 	Position = UDim2.new(0.02, 0, 0.5, 0),
-	BackgroundColor3 = Theme.Border,
+	BackgroundColor3 = Theme.BorderBright,
 	BorderSizePixel = 0,
 	ZIndex = 13,
 }, MottoContainer)
 
 make("TextLabel", {
-	Size = UDim2.new(0.52, 0, 1, 0),
-	Position = UDim2.new(0.24, 0, 0, 0),
+	Size = UDim2.new(0.56, 0, 1, 0),
+	Position = UDim2.new(0.22, 0, 0, 0),
 	BackgroundTransparency = 1,
 	Text = "Make Your Own Way",
 	Font = Enum.Font.GothamMedium,
@@ -1094,16 +1237,16 @@ make("TextLabel", {
 }, MottoContainer)
 
 make("Frame", {
-	Size = UDim2.new(0.22, 0, 0, 1),
-	Position = UDim2.new(0.76, 0, 0.5, 0),
-	BackgroundColor3 = Theme.Border,
+	Size = UDim2.new(0.20, 0, 0, 1),
+	Position = UDim2.new(0.78, 0, 0.5, 0),
+	BackgroundColor3 = Theme.BorderBright,
 	BorderSizePixel = 0,
 	ZIndex = 13,
 }, MottoContainer)
 
 local SocialHolder = make("Frame", {
-	Size = UDim2.fromOffset(104, 24),
-	Position = UDim2.new(1, -112, 0.5, -12),
+	Size = UDim2.fromOffset(112, 24),
+	Position = UDim2.new(1, -120, 0.5, -12),
 	BackgroundTransparency = 1,
 	ZIndex = 13,
 }, Footer)
@@ -1116,8 +1259,8 @@ make("UIListLayout", {
 
 local function addSocialButton(labelText, fullName)
 	local b = make("TextButton", {
-		Size = UDim2.fromOffset(26, 22),
-		BackgroundColor3 = Theme.BgCard,
+		Size = UDim2.fromOffset(30, 22),
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 		Text = labelText,
 		Font = Enum.Font.GothamBold,
 		TextSize = 10,
@@ -1126,14 +1269,31 @@ local function addSocialButton(labelText, fullName)
 		ZIndex = 14,
 	}, SocialHolder)
 	corner(b, 6)
-	local st = stroke(b, Theme.Border, 1)
+	local grad = addSurfaceGradient(b, Theme.BgCardTop, Theme.BgCardBot, 90)
+	local st = stroke(b, Theme.BorderBright, 1, 0.25)
+	local bScale = make("UIScale", { Scale = 1 }, b)
+
 	b.MouseEnter:Connect(function()
-		playTween(b, 0.14, nil, nil, { BackgroundColor3 = Theme.BgCardHover, TextColor3 = Theme.Text })
-		playTween(st, 0.14, nil, nil, { Color = Theme.Cyan })
+		grad.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Theme.BgCardHover),
+			ColorSequenceKeypoint.new(1, Theme.BgCardBot),
+		})
+		playTween(b, 0.14, nil, nil, { TextColor3 = Theme.Cyan })
+		playTween(st, 0.14, nil, nil, { Color = Theme.Cyan, Transparency = 0 })
 	end)
 	b.MouseLeave:Connect(function()
-		playTween(b, 0.14, nil, nil, { BackgroundColor3 = Theme.BgCard, TextColor3 = Theme.SubText })
-		playTween(st, 0.14, nil, nil, { Color = Theme.Border })
+		grad.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Theme.BgCardTop),
+			ColorSequenceKeypoint.new(1, Theme.BgCardBot),
+		})
+		playTween(b, 0.14, nil, nil, { TextColor3 = Theme.SubText })
+		playTween(st, 0.14, nil, nil, { Color = Theme.BorderBright, Transparency = 0.25 })
+	end)
+	b.MouseButton1Down:Connect(function()
+		playTween(bScale, 0.08, nil, nil, { Scale = 0.92 })
+	end)
+	b.MouseButton1Up:Connect(function()
+		playTween(bScale, 0.12, Enum.EasingStyle.Back, nil, { Scale = 1 })
 	end)
 	b.MouseButton1Click:Connect(function()
 		HubCallbacks.OnSocialAction(fullName)
@@ -1155,8 +1315,10 @@ local function createPage(name)
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
-		ScrollBarThickness = 3,
-		ScrollBarImageColor3 = Theme.Blue,
+		ClipsDescendants = true,
+		ScrollBarThickness = 4,
+		ScrollBarImageColor3 = Theme.Cyan,
+		ScrollBarImageTransparency = 0.25,
 		ScrollingDirection = Enum.ScrollingDirection.Y,
 		AutomaticCanvasSize = Enum.AutomaticSize.None,
 		CanvasSize = UDim2.new(0, 0, 0, 0),
@@ -1167,15 +1329,38 @@ local function createPage(name)
 		SortOrder = Enum.SortOrder.LayoutOrder,
 		Padding = UDim.new(0, 8),
 	}, page)
-	padding(page, 6, 16, 6, 8)
+	local pagePad = padding(page, 8, 24, 6, 10)
 
 	local function syncPageCanvas()
-		page.CanvasSize = UDim2.fromOffset(0, listLayout.AbsoluteContentSize.Y + 24)
+		local scale = math.max(MainUIScale.Scale, 0.1)
+		local absContent = listLayout.AbsoluteContentSize.Y / scale
+		local manualHeight = 0
+		local visibleCount = 0
+		for _, child in ipairs(page:GetChildren()) do
+			if child:IsA("GuiObject") and child.Visible then
+				visibleCount = visibleCount + 1
+				manualHeight = manualHeight + child.Size.Y.Offset
+			end
+		end
+		if visibleCount > 1 then
+			manualHeight = manualHeight + (visibleCount - 1) * listLayout.Padding.Offset
+		end
+		local topBottomPad = pagePad.PaddingTop.Offset + pagePad.PaddingBottom.Offset + 10
+		local totalHeight = math.max(absContent, manualHeight) + topBottomPad
+		page.CanvasSize = UDim2.fromOffset(0, math.ceil(totalHeight))
 	end
+
+	table.insert(CanvasSyncCallbacks, syncPageCanvas)
 	listLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(syncPageCanvas)
+	page.ChildAdded:Connect(function()
+		task.defer(syncPageCanvas)
+	end)
+	page.ChildRemoved:Connect(function()
+		task.defer(syncPageCanvas)
+	end)
 	syncPageCanvas()
 
-	return page
+	return page, syncPageCanvas
 end
 
 local function selectTab(name)
@@ -1193,13 +1378,24 @@ local function selectTab(name)
 		if active then
 			data.Page.Visible = true
 			data.Page.CanvasPosition = Vector2.new(0, 0)
-			playTween(data.Button, 0.18, nil, nil, { BackgroundColor3 = Theme.Blue })
-			playTween(data.Stroke, 0.18, nil, nil, { Color = Theme.Cyan, Transparency = 0.15 })
+			if data.SyncCanvas then
+				task.defer(data.SyncCanvas)
+			end
+			data.Grad.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(16, 132, 255)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(24, 72, 214)),
+			})
+			data.Indicator.Visible = true
+			playTween(data.Stroke, 0.18, nil, nil, { Color = Theme.Cyan, Transparency = 0.05 })
 			playTween(data.Label, 0.18, nil, nil, { TextColor3 = Theme.Text })
 		else
 			data.Page.Visible = false
-			playTween(data.Button, 0.18, nil, nil, { BackgroundColor3 = Theme.BgCard })
-			playTween(data.Stroke, 0.18, nil, nil, { Color = Theme.Border, Transparency = 0.4 })
+			data.Grad.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Theme.BgCardTop),
+				ColorSequenceKeypoint.new(1, Theme.BgCardBot),
+			})
+			data.Indicator.Visible = false
+			playTween(data.Stroke, 0.18, nil, nil, { Color = Theme.BorderBright, Transparency = 0.35 })
 			playTween(data.Label, 0.18, nil, nil, { TextColor3 = Theme.SubText })
 		end
 	end
@@ -1210,22 +1406,34 @@ local function addTab(name, icon, labelKey)
 	local orderIndex = TabOrder
 
 	local btn = make("TextButton", {
-		Size = UDim2.new(1, 0, 0, 36),
-		BackgroundColor3 = Theme.BgCard,
+		Size = UDim2.new(1, 0, 0, 38),
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 		Text = "",
 		AutoButtonColor = false,
 		LayoutOrder = orderIndex,
 		ZIndex = 15,
 	}, TabButtonsHolder)
-	corner(btn, 8)
-	local st = stroke(btn, Theme.Border, 1, 0.4)
+	corner(btn, 9)
+	local grad = addSurfaceGradient(btn, Theme.BgCardTop, Theme.BgCardBot, 15)
+	local st = stroke(btn, Theme.BorderBright, 1, 0.35)
+	addTopSheen(btn, 16, 0.84)
+
+	local indicator = make("Frame", {
+		Size = UDim2.new(0, 3, 0, 20),
+		Position = UDim2.new(0, 4, 0.5, -10),
+		BackgroundColor3 = Theme.Cyan,
+		BorderSizePixel = 0,
+		Visible = false,
+		ZIndex = 17,
+	}, btn)
+	corner(indicator, 2)
 
 	local lbl = make("TextLabel", {
-		Size = UDim2.new(1, -20, 1, 0),
-		Position = UDim2.new(0, 12, 0, 0),
+		Size = UDim2.new(1, -24, 1, 0),
+		Position = UDim2.new(0, 14, 0, 0),
 		BackgroundTransparency = 1,
 		Text = icon .. "   " .. tr(labelKey),
-		Font = Enum.Font.GothamMedium,
+		Font = Enum.Font.GothamBold,
 		TextSize = 13,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextColor3 = Theme.SubText,
@@ -1239,26 +1447,35 @@ local function addTab(name, icon, labelKey)
 		end
 	end)
 
-	local page = createPage(name)
+	local page, syncCanvas = createPage(name)
 	Tabs[name] = {
 		Button = btn,
+		Grad = grad,
 		Stroke = st,
+		Indicator = indicator,
 		Label = lbl,
 		LabelKey = labelKey,
 		Page = page,
+		SyncCanvas = syncCanvas,
 		Order = orderIndex,
 	}
 
 	btn.MouseEnter:Connect(function()
 		if CurrentTab ~= name then
-			playTween(btn, 0.14, nil, nil, { BackgroundColor3 = Theme.BgCardHover })
+			grad.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Theme.BgCardHover),
+				ColorSequenceKeypoint.new(1, Theme.BgCardBot),
+			})
 			playTween(lbl, 0.14, nil, nil, { TextColor3 = Theme.Text })
 		end
 	end)
 
 	btn.MouseLeave:Connect(function()
 		if CurrentTab ~= name then
-			playTween(btn, 0.14, nil, nil, { BackgroundColor3 = Theme.BgCard })
+			grad.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Theme.BgCardTop),
+				ColorSequenceKeypoint.new(1, Theme.BgCardBot),
+			})
 			playTween(lbl, 0.14, nil, nil, { TextColor3 = Theme.SubText })
 		end
 	end)
@@ -1274,23 +1491,62 @@ local cardOrder = 0
 local function addCharacterProfileCard(parent)
 	cardOrder = cardOrder + 1
 	local card = make("Frame", {
-		Size = UDim2.new(1, 0, 0, 108),
-		BackgroundColor3 = Theme.BgCard,
+		Size = UDim2.new(1, 0, 0, 192),
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 		LayoutOrder = cardOrder,
 		ZIndex = 15,
 	}, parent)
-	corner(card, 10)
-	stroke(card, Theme.Border, 1)
+	corner(card, 11)
+	addSurfaceGradient(card, Theme.BgCardTop, Theme.BgCardBot, 135)
+	stroke(card, Theme.BorderBright, 1.1, 0.18)
+	addTopSheen(card, 17, 0.78)
 
+	-- Large vertical portrait scanner viewport
 	local charBox = make("Frame", {
-		Size = UDim2.fromOffset(88, 88),
-		Position = UDim2.new(0, 10, 0.5, -44),
-		BackgroundColor3 = Theme.BgInput,
+		Name = "CharacterPortrait",
+		Size = UDim2.fromOffset(122, 172),
+		Position = UDim2.new(0, 10, 0.5, -86),
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 		ClipsDescendants = true,
 		ZIndex = 16,
 	}, card)
-	corner(charBox, 9)
-	stroke(charBox, Theme.Cyan, 1.2, 0.3)
+	corner(charBox, 10)
+	addSurfaceGradient(charBox, Color3.fromRGB(14, 24, 46), Color3.fromRGB(5, 8, 16), 90)
+	local charStroke = stroke(charBox, Color3.fromRGB(255, 255, 255), 1.4, 0.15)
+	make("UIGradient", {
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Theme.Cyan),
+			ColorSequenceKeypoint.new(0.6, Theme.Blue),
+			ColorSequenceKeypoint.new(1, Theme.Red),
+		}),
+		Rotation = 45,
+	}, charStroke)
+
+	-- Corner reticle ticks inside portrait frame
+	local function addScanCorner(xScale, xOff, yScale, yOff, ax, ay)
+		make("Frame", {
+			Size = UDim2.fromOffset(9, 2),
+			Position = UDim2.new(xScale, xOff, yScale, yOff),
+			AnchorPoint = Vector2.new(ax, ay),
+			BackgroundColor3 = Theme.Cyan,
+			BackgroundTransparency = 0.2,
+			BorderSizePixel = 0,
+			ZIndex = 20,
+		}, charBox)
+		make("Frame", {
+			Size = UDim2.fromOffset(2, 9),
+			Position = UDim2.new(xScale, xOff, yScale, yOff),
+			AnchorPoint = Vector2.new(ax, ay),
+			BackgroundColor3 = Theme.Cyan,
+			BackgroundTransparency = 0.2,
+			BorderSizePixel = 0,
+			ZIndex = 20,
+		}, charBox)
+	end
+	addScanCorner(0, 6, 0, 6, 0, 0)
+	addScanCorner(1, -6, 0, 6, 1, 0)
+	addScanCorner(0, 6, 1, -6, 0, 1)
+	addScanCorner(1, -6, 1, -6, 1, 1)
 
 	local thumbFallback = make("ImageLabel", {
 		Size = UDim2.fromScale(1, 1),
@@ -1303,32 +1559,103 @@ local function addCharacterProfileCard(parent)
 	local viewport = make("ViewportFrame", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
-		Ambient = Color3.fromRGB(205, 215, 235),
+		Ambient = Color3.fromRGB(215, 224, 244),
 		LightColor = Color3.fromRGB(255, 255, 255),
-		LightDirection = Vector3.new(-1, -1, -1),
+		LightDirection = Vector3.new(-1, -1.2, -1),
 		ZIndex = 18,
 	}, charBox)
 
 	local worldModel = make("WorldModel", {}, viewport)
 	local vpCamera = make("Camera", {
-		FieldOfView = 36,
+		FieldOfView = 34,
 	}, viewport)
 	viewport.CurrentCamera = vpCamera
 
-	local focusPoint = Vector3.new(0, 0, 0)
-	local camDistance = 5.4
-	local camHeight = 0.65
+	local scanLine = make("Frame", {
+		Size = UDim2.new(1, -14, 0, 2),
+		Position = UDim2.new(0, 7, 0.15, 0),
+		BackgroundColor3 = Theme.Cyan,
+		BackgroundTransparency = 0.25,
+		BorderSizePixel = 0,
+		ZIndex = 19,
+	}, charBox)
+	make("UIGradient", {
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.2, 0),
+			NumberSequenceKeypoint.new(0.8, 0),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+	}, scanLine)
+
+	local liveBadge = make("Frame", {
+		Size = UDim2.fromOffset(72, 18),
+		Position = UDim2.new(0, 8, 1, -24),
+		BackgroundColor3 = Theme.BgInput,
+		BackgroundTransparency = 0.2,
+		ZIndex = 20,
+	}, charBox)
+	corner(liveBadge, 5)
+	stroke(liveBadge, Theme.Cyan, 1, 0.45)
+
+	local liveDot = make("Frame", {
+		Size = UDim2.fromOffset(6, 6),
+		Position = UDim2.new(0, 6, 0.5, -3),
+		BackgroundColor3 = Theme.Green,
+		ZIndex = 21,
+	}, liveBadge)
+	corner(liveDot, 3)
+
+	local liveText = make("TextLabel", {
+		Size = UDim2.new(1, -16, 1, 0),
+		Position = UDim2.new(0, 15, 0, 0),
+		BackgroundTransparency = 1,
+		Text = tr("LiveBadge"),
+		Font = Enum.Font.GothamBold,
+		TextSize = 9,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextColor3 = Theme.Text,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		ZIndex = 21,
+	}, liveBadge)
+
+	local focusPoint = Vector3.new(0, 0.2, 0)
+	local camDistance = 7.4
+	local camHeight = 0.75
+
+	local activeChar = nil
+	local partPairs = {}
+	local shirtPairs = {}
+	local pantsPairs = {}
+	local bodyColorPairs = {}
+	local charConns = {}
+	local rebuildQueued = false
+	local lastDescCount = -1
+
+	local rigValLabel = nil
+	local hpValLabel = nil
+
+	local function clearCharConns()
+		for _, conn in ipairs(charConns) do
+			if conn and conn.Connected then
+				conn:Disconnect()
+			end
+		end
+		table.clear(charConns)
+	end
+
+	local function getSignature(root, inst)
+		local segs = {}
+		local cur = inst
+		while cur and cur ~= root do
+			table.insert(segs, 1, cur.ClassName .. ":" .. cur.Name)
+			cur = cur.Parent
+		end
+		return table.concat(segs, "/")
+	end
 
 	local function buildCharacterModel(char)
-		if isDestroyed or not char then
-			return
-		end
-		for _, child in ipairs(worldModel:GetChildren()) do
-			child:Destroy()
-		end
-
-		task.wait(0.15)
-		if isDestroyed or not char.Parent then
+		if isDestroyed or not char or not char.Parent then
 			return
 		end
 
@@ -1347,21 +1674,109 @@ local function addCharacterProfileCard(parent)
 				desc:Destroy()
 			elseif desc:IsA("BasePart") then
 				desc.Anchored = true
+				desc.CanCollide = false
+				desc.CastShadow = false
 			elseif desc:IsA("Humanoid") then
 				desc.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+				desc.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 			end
+		end
+
+		local sourceMap = {}
+		local sourceCounts = {}
+		for _, desc in ipairs(char:GetDescendants()) do
+			if desc:IsA("BasePart") or desc:IsA("Shirt") or desc:IsA("Pants") or desc:IsA("BodyColors") then
+				local baseSig = getSignature(char, desc)
+				local idx = (sourceCounts[baseSig] or 0) + 1
+				sourceCounts[baseSig] = idx
+				sourceMap[baseSig .. "#" .. idx] = desc
+			end
+		end
+
+		local newPartPairs = {}
+		local newShirtPairs = {}
+		local newPantsPairs = {}
+		local newBodyColorPairs = {}
+		local cloneCounts = {}
+
+		for _, desc in ipairs(clone:GetDescendants()) do
+			if desc:IsA("BasePart") or desc:IsA("Shirt") or desc:IsA("Pants") or desc:IsA("BodyColors") then
+				local baseSig = getSignature(clone, desc)
+				local idx = (cloneCounts[baseSig] or 0) + 1
+				cloneCounts[baseSig] = idx
+				local src = sourceMap[baseSig .. "#" .. idx]
+				if src then
+					if desc:IsA("BasePart") and src:IsA("BasePart") then
+						table.insert(newPartPairs, { source = src, clone = desc })
+					elseif desc:IsA("Shirt") and src:IsA("Shirt") then
+						table.insert(newShirtPairs, { source = src, clone = desc })
+					elseif desc:IsA("Pants") and src:IsA("Pants") then
+						table.insert(newPantsPairs, { source = src, clone = desc })
+					elseif desc:IsA("BodyColors") and src:IsA("BodyColors") then
+						table.insert(newBodyColorPairs, { source = src, clone = desc })
+					end
+				end
+			end
+		end
+
+		for _, child in ipairs(worldModel:GetChildren()) do
+			child:Destroy()
 		end
 
 		clone.Parent = worldModel
 		clone:PivotTo(CFrame.new(0, 0, 0))
 
 		local newCf, newSize = clone:GetBoundingBox()
-		focusPoint = newCf.Position + Vector3.new(0, newSize.Y * 0.06, 0)
-		local maxDim = math.max(newSize.X, newSize.Y, newSize.Z, 4)
-		camDistance = maxDim * 1.25
-		camHeight = newSize.Y * 0.12
+		focusPoint = newCf.Position + Vector3.new(0, newSize.Y * 0.04, 0)
+		local fitHeight = math.max(newSize.Y, 4.8)
+		local fitWidth = math.max(newSize.X, newSize.Z, 2.4)
+		camDistance = math.max(fitHeight * 1.48, fitWidth * 2.15, 6.8)
+		camHeight = newSize.Y * 0.08
+
+		activeChar = char
+		partPairs = newPartPairs
+		shirtPairs = newShirtPairs
+		pantsPairs = newPantsPairs
+		bodyColorPairs = newBodyColorPairs
+		lastDescCount = #char:GetDescendants()
 		thumbFallback.Visible = false
 	end
+
+	local function scheduleRebuild(targetChar)
+		if isDestroyed or rebuildQueued then
+			return
+		end
+		rebuildQueued = true
+		task.delay(0.14, function()
+			rebuildQueued = false
+			if not isDestroyed and targetChar and targetChar.Parent then
+				buildCharacterModel(targetChar)
+			end
+		end)
+	end
+
+	local function attachCharacter(char)
+		if isDestroyed or not char then
+			return
+		end
+		clearCharConns()
+		activeChar = char
+		buildCharacterModel(char)
+
+		table.insert(charConns, char.DescendantAdded:Connect(function(inst)
+			if inst:IsA("Accessory") or inst:IsA("Tool") or inst:IsA("Shirt") or inst:IsA("Pants") or inst:IsA("BodyColors") or inst:IsA("CharacterMesh") or inst:IsA("BasePart") or inst:IsA("Decal") then
+				scheduleRebuild(char)
+			end
+		end))
+
+		table.insert(charConns, char.DescendantRemoving:Connect(function(inst)
+			if inst:IsA("Accessory") or inst:IsA("Tool") or inst:IsA("Shirt") or inst:IsA("Pants") or inst:IsA("BodyColors") or inst:IsA("BasePart") then
+				scheduleRebuild(char)
+			end
+		end))
+	end
+
+	table.insert(CleanupCallbacks, clearCharConns)
 
 	task.spawn(function()
 		local okThumb, thumbUrl = pcall(function()
@@ -1376,20 +1791,107 @@ local function addCharacterProfileCard(parent)
 		end
 
 		local char = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
-		buildCharacterModel(char)
+		task.wait(0.12)
+		attachCharacter(char)
 	end)
 
 	trackConn(LocalPlayer.CharacterAdded:Connect(function(newChar)
 		task.spawn(function()
-			buildCharacterModel(newChar)
+			task.wait(0.18)
+			attachCharacter(newChar)
 		end)
 	end))
 
+	trackConn(LocalPlayer.CharacterAppearanceLoaded:Connect(function(char)
+		scheduleRebuild(char)
+	end))
+
+	-- Continuous appearance & equipment watcher
+	task.spawn(function()
+		while not isDestroyed and ScreenGui.Parent do
+			task.wait(0.6)
+			local currentChar = LocalPlayer.Character
+			if currentChar and currentChar.Parent then
+				if currentChar ~= activeChar then
+					attachCharacter(currentChar)
+				else
+					local countNow = #currentChar:GetDescendants()
+					if countNow ~= lastDescCount then
+						scheduleRebuild(currentChar)
+					end
+				end
+			end
+		end
+	end)
+
 	local spinAngle = 0
+	local scanClock = 0
 	trackConn(RunService.RenderStepped:Connect(function(dt)
-		if isDestroyed or not MainFrame.Visible or not card.Visible then
+		if isDestroyed then
+			clearCharConns()
 			return
 		end
+		if not MainFrame.Visible or not parent.Visible then
+			return
+		end
+
+		scanClock = scanClock + dt
+		local scanNorm = 0.5 - 0.38 * math.cos(scanClock * 1.9)
+		scanLine.Position = UDim2.new(0, 7, scanNorm, 0)
+		liveDot.BackgroundTransparency = 0.15 + 0.35 * (0.5 + 0.5 * math.sin(scanClock * 4.5))
+
+		local realChar = LocalPlayer.Character
+		if realChar and realChar.Parent and realChar == activeChar then
+			local realRoot = realChar:FindFirstChild("HumanoidRootPart")
+				or realChar.PrimaryPart
+				or realChar:FindFirstChildWhichIsA("BasePart")
+			if realRoot then
+				local invRoot = realRoot.CFrame:Inverse()
+				for i = 1, #partPairs do
+					local pair = partPairs[i]
+					if pair.source and pair.source.Parent and pair.clone and pair.clone.Parent then
+						pair.clone.CFrame = invRoot * pair.source.CFrame
+					end
+				end
+			end
+
+			for i = 1, #shirtPairs do
+				local pair = shirtPairs[i]
+				if pair.source.Parent and pair.clone.Parent and pair.clone.ShirtTemplate ~= pair.source.ShirtTemplate then
+					pair.clone.ShirtTemplate = pair.source.ShirtTemplate
+				end
+			end
+
+			for i = 1, #pantsPairs do
+				local pair = pantsPairs[i]
+				if pair.source.Parent and pair.clone.Parent and pair.clone.PantsTemplate ~= pair.source.PantsTemplate then
+					pair.clone.PantsTemplate = pair.source.PantsTemplate
+				end
+			end
+
+			for i = 1, #bodyColorPairs do
+				local pair = bodyColorPairs[i]
+				if pair.source.Parent and pair.clone.Parent then
+					pair.clone.HeadColor3 = pair.source.HeadColor3
+					pair.clone.TorsoColor3 = pair.source.TorsoColor3
+					pair.clone.LeftArmColor3 = pair.source.LeftArmColor3
+					pair.clone.RightArmColor3 = pair.source.RightArmColor3
+					pair.clone.LeftLegColor3 = pair.source.LeftLegColor3
+					pair.clone.RightLegColor3 = pair.source.RightLegColor3
+				end
+			end
+
+			local hum = realChar:FindFirstChildOfClass("Humanoid")
+			if hum then
+				if rigValLabel then
+					rigValLabel.Text = hum.RigType == Enum.HumanoidRigType.R6 and "R6" or "R15"
+				end
+				if hpValLabel then
+					hpValLabel.Text = string.format("%d/%d", math.floor(hum.Health + 0.5), math.floor(hum.MaxHealth + 0.5))
+				end
+			end
+		end
+
 		spinAngle = (spinAngle + dt * 0.85) % (math.pi * 2)
 		local camPos = focusPoint + Vector3.new(
 			math.sin(spinAngle) * camDistance,
@@ -1399,61 +1901,128 @@ local function addCharacterProfileCard(parent)
 		vpCamera.CFrame = CFrame.lookAt(camPos, focusPoint)
 	end))
 
+	local infoHolder = make("Frame", {
+		Size = UDim2.new(1, -152, 1, -20),
+		Position = UDim2.new(0, 142, 0, 10),
+		BackgroundTransparency = 1,
+		ZIndex = 16,
+	}, card)
+
 	make("TextLabel", {
-		Size = UDim2.new(1, -118, 0, 22),
-		Position = UDim2.new(0, 108, 0, 12),
+		Size = UDim2.new(1, 0, 0, 22),
+		Position = UDim2.new(0, 0, 0, 2),
 		BackgroundTransparency = 1,
 		Text = LocalPlayer.DisplayName,
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.GothamBlack,
 		TextSize = 15,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextColor3 = Theme.Text,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-		ZIndex = 16,
-	}, card)
+		ZIndex = 17,
+	}, infoHolder)
 
 	make("TextLabel", {
-		Size = UDim2.new(1, -118, 0, 18),
-		Position = UDim2.new(0, 108, 0, 35),
+		Size = UDim2.new(1, 0, 0, 16),
+		Position = UDim2.new(0, 0, 0, 24),
 		BackgroundTransparency = 1,
 		Text = "@" .. LocalPlayer.Name,
-		Font = Enum.Font.GothamMedium,
+		Font = Enum.Font.GothamBold,
 		TextSize = 12,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextColor3 = Theme.Cyan,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-		ZIndex = 16,
-	}, card)
+		ZIndex = 17,
+	}, infoHolder)
 
-	local idLabel = make("TextLabel", {
-		Size = UDim2.new(1, -118, 0, 16),
-		Position = UDim2.new(0, 108, 0, 58),
-		BackgroundTransparency = 1,
-		Text = tr("ProfileId") .. tostring(LocalPlayer.UserId),
-		Font = Enum.Font.Gotham,
-		TextSize = 11,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = Theme.SubText,
-		TextTruncate = Enum.TextTruncate.AtEnd,
+	make("Frame", {
+		Size = UDim2.new(1, 0, 0, 1),
+		Position = UDim2.new(0, 0, 0, 46),
+		BackgroundColor3 = Theme.BorderBright,
+		BackgroundTransparency = 0.35,
+		BorderSizePixel = 0,
 		ZIndex = 16,
-	}, card)
+	}, infoHolder)
 
-	local ageLabel = make("TextLabel", {
-		Size = UDim2.new(1, -118, 0, 16),
-		Position = UDim2.new(0, 108, 0, 76),
-		BackgroundTransparency = 1,
-		Text = tr("ProfileAge") .. tostring(LocalPlayer.AccountAge) .. tr("Days"),
-		Font = Enum.Font.Gotham,
-		TextSize = 11,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = Theme.SubText,
-		TextTruncate = Enum.TextTruncate.AtEnd,
-		ZIndex = 16,
-	}, card)
+	local function makeStatBox(posUDim, sizeUDim, keyLang, initialVal, accentCol)
+		local box = make("Frame", {
+			Size = sizeUDim,
+			Position = posUDim,
+			BackgroundColor3 = Theme.BgInput,
+			ZIndex = 16,
+		}, infoHolder)
+		corner(box, 8)
+		stroke(box, Theme.BorderBright, 1, 0.3)
+
+		local keyLbl = make("TextLabel", {
+			Size = UDim2.new(1, -14, 0, 12),
+			Position = UDim2.new(0, 8, 0, 4),
+			BackgroundTransparency = 1,
+			Text = tr(keyLang),
+			Font = Enum.Font.GothamMedium,
+			TextSize = 9,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextColor3 = Theme.SubText,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			ZIndex = 17,
+		}, box)
+
+		local valLbl = make("TextLabel", {
+			Size = UDim2.new(1, -14, 0, 16),
+			Position = UDim2.new(0, 8, 0, 16),
+			BackgroundTransparency = 1,
+			Text = initialVal,
+			Font = Enum.Font.GothamBold,
+			TextSize = 12,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextColor3 = accentCol or Theme.Text,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			ZIndex = 17,
+		}, box)
+
+		return keyLbl, valLbl
+	end
+
+	local idKeyLbl = makeStatBox(
+		UDim2.new(0, 0, 0, 54),
+		UDim2.new(1, 0, 0, 36),
+		"ProfileId",
+		tostring(LocalPlayer.UserId),
+		Theme.Text
+	)
+
+	local ageKeyLbl, ageValLbl = makeStatBox(
+		UDim2.new(0, 0, 0, 95),
+		UDim2.new(1, 0, 0, 36),
+		"ProfileAge",
+		tostring(LocalPlayer.AccountAge) .. tr("Days"),
+		Theme.Text
+	)
+
+	local rigKeyLbl
+	rigKeyLbl, rigValLabel = makeStatBox(
+		UDim2.new(0, 0, 0, 136),
+		UDim2.new(0.46, -3, 0, 36),
+		"ProfileRig",
+		"R15",
+		Theme.Cyan
+	)
+
+	local hpKeyLbl
+	hpKeyLbl, hpValLabel = makeStatBox(
+		UDim2.new(0.54, 0, 0, 136),
+		UDim2.new(0.46, 0, 0, 36),
+		"ProfileHp",
+		"100/100",
+		Theme.Green
+	)
 
 	onLocale(function()
-		idLabel.Text = tr("ProfileId") .. tostring(LocalPlayer.UserId)
-		ageLabel.Text = tr("ProfileAge") .. tostring(LocalPlayer.AccountAge) .. tr("Days")
+		liveText.Text = tr("LiveBadge")
+		idKeyLbl.Text = tr("ProfileId")
+		ageKeyLbl.Text = tr("ProfileAge")
+		ageValLbl.Text = tostring(LocalPlayer.AccountAge) .. tr("Days")
+		rigKeyLbl.Text = tr("ProfileRig")
+		hpKeyLbl.Text = tr("ProfileHp")
 	end)
 
 	return card
@@ -1461,23 +2030,28 @@ end
 
 local function addActionCard(parent, iconText, accentColor, titleKey, subtitleKey, buttonKey, onClick)
 	cardOrder = cardOrder + 1
+	local accent = accentColor or Theme.Blue
+
 	local card = make("Frame", {
 		Size = UDim2.new(1, 0, 0, 62),
-		BackgroundColor3 = Theme.BgCard,
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 		LayoutOrder = cardOrder,
 		ZIndex = 15,
 	}, parent)
 	corner(card, 10)
-	local cardStroke = stroke(card, Theme.Border, 1)
+	local cardGrad = addSurfaceGradient(card, Theme.BgCardTop, Theme.BgCardBot, 90)
+	local cardStroke = stroke(card, Theme.BorderBright, 1, 0.28)
+	addTopSheen(card, 17, 0.82)
 
 	local iconBox = make("Frame", {
 		Size = UDim2.fromOffset(40, 40),
 		Position = UDim2.new(0, 10, 0.5, -20),
-		BackgroundColor3 = Theme.BgInput,
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 		ZIndex = 16,
 	}, card)
 	corner(iconBox, 9)
-	stroke(iconBox, accentColor or Theme.Blue, 1.2, 0.35)
+	addSurfaceGradient(iconBox, Color3.fromRGB(16, 24, 44), Theme.BgInput, 135)
+	stroke(iconBox, accent, 1.3, 0.22)
 
 	make("TextLabel", {
 		Size = UDim2.fromScale(1, 1),
@@ -1485,12 +2059,12 @@ local function addActionCard(parent, iconText, accentColor, titleKey, subtitleKe
 		Text = iconText,
 		Font = Enum.Font.GothamBlack,
 		TextSize = 14,
-		TextColor3 = accentColor or Theme.Cyan,
+		TextColor3 = accent,
 		ZIndex = 17,
 	}, iconBox)
 
 	local titleLbl = make("TextLabel", {
-		Size = UDim2.new(1, -152, 0, 20),
+		Size = UDim2.new(1, -154, 0, 20),
 		Position = UDim2.new(0, 60, 0, 11),
 		BackgroundTransparency = 1,
 		Text = tr(titleKey),
@@ -1503,7 +2077,7 @@ local function addActionCard(parent, iconText, accentColor, titleKey, subtitleKe
 	}, card)
 
 	local subLbl = make("TextLabel", {
-		Size = UDim2.new(1, -152, 0, 16),
+		Size = UDim2.new(1, -154, 0, 16),
 		Position = UDim2.new(0, 60, 0, 33),
 		BackgroundTransparency = 1,
 		Text = tr(subtitleKey),
@@ -1516,9 +2090,9 @@ local function addActionCard(parent, iconText, accentColor, titleKey, subtitleKe
 	}, card)
 
 	local btn = make("TextButton", {
-		Size = UDim2.fromOffset(82, 32),
-		Position = UDim2.new(1, -92, 0.5, -16),
-		BackgroundColor3 = Theme.Blue,
+		Size = UDim2.fromOffset(86, 32),
+		Position = UDim2.new(1, -96, 0.5, -16),
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 		Text = buttonKey and tr(buttonKey) or tr("CardExecute"),
 		Font = Enum.Font.GothamBold,
 		TextSize = 12,
@@ -1526,8 +2100,10 @@ local function addActionCard(parent, iconText, accentColor, titleKey, subtitleKe
 		AutoButtonColor = false,
 		ZIndex = 16,
 	}, card)
-	corner(btn, 7)
-	addButtonGradient(btn)
+	corner(btn, 8)
+	addButtonGradient(btn, Theme.Cyan, Theme.RoyalBlue)
+	local btnStroke = stroke(btn, Theme.Cyan, 1, 0.32)
+	addTopSheen(btn, 18, 0.62)
 	local bScale = make("UIScale", { Scale = 1 }, btn)
 
 	onLocale(function()
@@ -1539,18 +2115,32 @@ local function addActionCard(parent, iconText, accentColor, titleKey, subtitleKe
 	end)
 
 	card.MouseEnter:Connect(function()
-		playTween(card, 0.14, nil, nil, { BackgroundColor3 = Theme.BgCardHover })
-		playTween(cardStroke, 0.14, nil, nil, { Color = accentColor or Theme.Blue })
+		cardGrad.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Theme.BgCardHover),
+			ColorSequenceKeypoint.new(1, Theme.BgCardBot),
+		})
+		playTween(cardStroke, 0.14, nil, nil, { Color = accent, Transparency = 0.05 })
 	end)
 	card.MouseLeave:Connect(function()
-		playTween(card, 0.14, nil, nil, { BackgroundColor3 = Theme.BgCard })
-		playTween(cardStroke, 0.14, nil, nil, { Color = Theme.Border })
+		cardGrad.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Theme.BgCardTop),
+			ColorSequenceKeypoint.new(1, Theme.BgCardBot),
+		})
+		playTween(cardStroke, 0.14, nil, nil, { Color = Theme.BorderBright, Transparency = 0.28 })
+	end)
+	btn.MouseEnter:Connect(function()
+		playTween(btnStroke, 0.14, nil, nil, { Transparency = 0 })
+		playTween(bScale, 0.12, nil, nil, { Scale = 1.03 })
+	end)
+	btn.MouseLeave:Connect(function()
+		playTween(btnStroke, 0.14, nil, nil, { Transparency = 0.32 })
+		playTween(bScale, 0.12, nil, nil, { Scale = 1 })
 	end)
 	btn.MouseButton1Down:Connect(function()
-		playTween(bScale, 0.08, nil, nil, { Scale = 0.94 })
+		playTween(bScale, 0.08, nil, nil, { Scale = 0.93 })
 	end)
 	btn.MouseButton1Up:Connect(function()
-		playTween(bScale, 0.12, Enum.EasingStyle.Back, nil, { Scale = 1 })
+		playTween(bScale, 0.12, Enum.EasingStyle.Back, nil, { Scale = 1.03 })
 	end)
 	btn.MouseButton1Click:Connect(function()
 		if onClick then
@@ -1566,17 +2156,19 @@ local function addToggleCard(parent, titleKey, subtitleKey, initialState, onChan
 	local state = initialState
 
 	local card = make("Frame", {
-		Size = UDim2.new(1, 0, 0, 56),
-		BackgroundColor3 = Theme.BgCard,
+		Size = UDim2.new(1, 0, 0, 58),
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 		LayoutOrder = cardOrder,
 		ZIndex = 15,
 	}, parent)
 	corner(card, 10)
-	stroke(card, Theme.Border, 1)
+	addSurfaceGradient(card, Theme.BgCardTop, Theme.BgCardBot, 90)
+	stroke(card, Theme.BorderBright, 1, 0.28)
+	addTopSheen(card, 17, 0.82)
 
 	local titleLbl = make("TextLabel", {
-		Size = UDim2.new(1, -84, 0, 20),
-		Position = UDim2.new(0, 14, 0, 9),
+		Size = UDim2.new(1, -86, 0, 20),
+		Position = UDim2.new(0, 14, 0, 10),
 		BackgroundTransparency = 1,
 		Text = tr(titleKey),
 		Font = Enum.Font.GothamBold,
@@ -1588,8 +2180,8 @@ local function addToggleCard(parent, titleKey, subtitleKey, initialState, onChan
 	}, card)
 
 	local subLbl = make("TextLabel", {
-		Size = UDim2.new(1, -84, 0, 16),
-		Position = UDim2.new(0, 14, 0, 30),
+		Size = UDim2.new(1, -86, 0, 16),
+		Position = UDim2.new(0, 14, 0, 31),
 		BackgroundTransparency = 1,
 		Text = tr(subtitleKey),
 		Font = Enum.Font.Gotham,
@@ -1606,31 +2198,34 @@ local function addToggleCard(parent, titleKey, subtitleKey, initialState, onChan
 	end)
 
 	local track = make("TextButton", {
-		Size = UDim2.fromOffset(48, 24),
-		Position = UDim2.new(1, -60, 0.5, -12),
+		Size = UDim2.fromOffset(50, 26),
+		Position = UDim2.new(1, -62, 0.5, -13),
 		BackgroundColor3 = state and Theme.Blue or Theme.SwitchOff,
 		Text = "",
 		AutoButtonColor = false,
 		ZIndex = 16,
 	}, card)
-	corner(track, 12)
-	stroke(track, state and Theme.Cyan or Theme.Border, 1, 0.35)
+	corner(track, 13)
+	local trackStroke = stroke(track, state and Theme.Cyan or Theme.BorderBright, 1.1, 0.25)
 
 	local knob = make("Frame", {
-		Size = UDim2.fromOffset(18, 18),
-		Position = state and UDim2.new(1, -21, 0.5, -9) or UDim2.new(0, 3, 0.5, -9),
+		Size = UDim2.fromOffset(20, 20),
+		Position = state and UDim2.new(1, -23, 0.5, -10) or UDim2.new(0, 3, 0.5, -10),
 		BackgroundColor3 = Theme.Text,
 		ZIndex = 17,
 	}, track)
-	corner(knob, 9)
+	corner(knob, 10)
 
 	track.MouseButton1Click:Connect(function()
 		state = not state
 		playTween(track, 0.18, nil, nil, {
 			BackgroundColor3 = state and Theme.Blue or Theme.SwitchOff,
 		})
+		playTween(trackStroke, 0.18, nil, nil, {
+			Color = state and Theme.Cyan or Theme.BorderBright,
+		})
 		playTween(knob, 0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {
-			Position = state and UDim2.new(1, -21, 0.5, -9) or UDim2.new(0, 3, 0.5, -9),
+			Position = state and UDim2.new(1, -23, 0.5, -10) or UDim2.new(0, 3, 0.5, -10),
 		})
 		if onChanged then
 			onChanged(state)
@@ -1640,11 +2235,11 @@ local function addToggleCard(parent, titleKey, subtitleKey, initialState, onChan
 	return card
 end
 
-local HomePage = addTab("Home", "🏠", "TabHome")
+local HomePage = addTab("Home", "◈", "TabHome")
 local ScriptsPage = addTab("Scripts", "</>", "TabScripts")
-local GamesPage = addTab("Games", "🎮", "TabGames")
+local GamesPage = addTab("Games", "❖", "TabGames")
 local SettingsPage = addTab("Settings", "⚙", "TabSettings")
-local CreditsPage = addTab("Credits", "ℹ", "TabCredits")
+local CreditsPage = addTab("Credits", "ⓘ", "TabCredits")
 
 addCharacterProfileCard(HomePage)
 
@@ -1760,7 +2355,7 @@ addActionCard(SettingsPage, "RS", Theme.Red, "SetResetTitle", "SetResetSub", "Re
 	ScaleBtn.Text = "1.0x"
 	updateScale()
 	placeCenteredSafe()
-	ToggleButton.Position = UDim2.new(0, 18, 0.5, -20)
+	ToggleButton.Position = UDim2.new(0, 18, 0.5, -28)
 	setStatusKey("StatusPosReset", Theme.Green)
 	notify("E-404 Hub", tr("StatusPosReset"), Theme.Green)
 end)
@@ -1772,6 +2367,8 @@ end)
 addActionCard(CreditsPage, "UI", Theme.Blue, "CredCtrlTitle", "CredCtrlSub", "CredOkBtn", function()
 	setStatusKey("StatusReady", Theme.Green)
 end)
+
+task.defer(syncAllCanvases)
 
 local function applyLanguage(lang)
 	Config.Language = lang
@@ -1869,6 +2466,7 @@ local function setMenuOpen(openState)
 			if tw then
 				tw.Completed:Connect(function()
 					isAnimatingOpen = false
+					syncAllCanvases()
 				end)
 			else
 				isAnimatingOpen = false
@@ -1912,6 +2510,10 @@ local function destroyMenu()
 		return
 	end
 	isDestroyed = true
+	for _, fn in ipairs(CleanupCallbacks) do
+		fn()
+	end
+	table.clear(CleanupCallbacks)
 	for _, conn in ipairs(Connections) do
 		if conn and conn.Connected then
 			conn:Disconnect()
@@ -1960,7 +2562,7 @@ end))
 local function addCornerResizeHandle(name, dirX, dirY, anchorX, anchorY, posUDim)
 	local hit = make("TextButton", {
 		Name = name,
-		Size = UDim2.fromOffset(22, 22),
+		Size = UDim2.fromOffset(24, 24),
 		Position = posUDim,
 		AnchorPoint = Vector2.new(anchorX, anchorY),
 		BackgroundTransparency = 1,
@@ -1970,22 +2572,22 @@ local function addCornerResizeHandle(name, dirX, dirY, anchorX, anchorY, posUDim
 	}, MainFrame)
 
 	local hLine = make("Frame", {
-		Size = UDim2.fromOffset(13, 2),
+		Size = UDim2.fromOffset(14, 2),
 		Position = UDim2.new(dirX == -1 and 0 or 1, dirX == -1 and 2 or -2, dirY == -1 and 0 or 1, dirY == -1 and 2 or -2),
 		AnchorPoint = Vector2.new(dirX == -1 and 0 or 1, dirY == -1 and 0 or 1),
 		BackgroundColor3 = Theme.Cyan,
-		BackgroundTransparency = 0.45,
+		BackgroundTransparency = 0.4,
 		BorderSizePixel = 0,
 		ZIndex = 26,
 	}, hit)
 	corner(hLine, 1)
 
 	local vLine = make("Frame", {
-		Size = UDim2.fromOffset(2, 13),
+		Size = UDim2.fromOffset(2, 14),
 		Position = UDim2.new(dirX == -1 and 0 or 1, dirX == -1 and 2 or -2, dirY == -1 and 0 or 1, dirY == -1 and 2 or -2),
 		AnchorPoint = Vector2.new(dirX == -1 and 0 or 1, dirY == -1 and 0 or 1),
 		BackgroundColor3 = Theme.Cyan,
-		BackgroundTransparency = 0.45,
+		BackgroundTransparency = 0.4,
 		BorderSizePixel = 0,
 		ZIndex = 26,
 	}, hit)
@@ -1999,7 +2601,7 @@ local function addCornerResizeHandle(name, dirX, dirY, anchorX, anchorY, posUDim
 	local oppCornerY = 0
 
 	local function setHighlight(active)
-		local trVal = active and 0 or 0.45
+		local trVal = active and 0 or 0.4
 		playTween(hLine, 0.12, nil, nil, { BackgroundTransparency = trVal })
 		playTween(vLine, 0.12, nil, nil, { BackgroundTransparency = trVal })
 	end
@@ -2051,11 +2653,12 @@ local function addCornerResizeHandle(name, dirX, dirY, anchorX, anchorY, posUDim
 			targetBaseScale = clampedScale
 			MainUIScale.Scale = clampedScale
 			Config.UserScale = clampedScale / fitBase
-			ScaleBtn.Text = string.format("%.2fx", Config.UserScale)
+			ScaleBtn.Text = string.format("%.2gx", Config.UserScale)
 
 			local newCenterX = oppCornerX + dirX * (MAIN_WIDTH * clampedScale * 0.5)
 			local newCenterY = oppCornerY + dirY * (MAIN_HEIGHT * clampedScale * 0.5)
 			MainFrame.Position = clampMainFramePosition(UDim2.fromOffset(newCenterX, newCenterY), clampedScale)
+			syncAllCanvases()
 		end
 	end))
 
@@ -2069,6 +2672,7 @@ local function addCornerResizeHandle(name, dirX, dirY, anchorX, anchorY, posUDim
 			resizing = false
 			activeInput = nil
 			setHighlight(false)
+			syncAllCanvases()
 		end
 	end))
 end
@@ -2134,7 +2738,7 @@ do
 	local startPos = UDim2.new()
 
 	ToggleButton.MouseEnter:Connect(function()
-		playTween(ToggleScale, 0.14, Enum.EasingStyle.Back, nil, { Scale = 1.05 })
+		playTween(ToggleScale, 0.14, Enum.EasingStyle.Back, nil, { Scale = 1.06 })
 	end)
 
 	ToggleButton.MouseLeave:Connect(function()
