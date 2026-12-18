@@ -3,6 +3,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
+local ContentProvider = game:GetService("ContentProvider")
 
 local LocalPlayer = Players.LocalPlayer
 local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
@@ -20,9 +21,10 @@ end
 
 local LOGO_URL = "https://github.com/objwghd-maker/picture-E-404/raw/refs/heads/main/base64.txt"
 local LOGO_CACHE_FILE = "E404_Hub_Logo.png"
+local INTRO_AUDIO_RAW_URL = "https://raw.githubusercontent.com/uhdidejjd-lang/94994/refs/heads/main/lofiroomcafe-rock-drum-fill-short-punchy-percussion-loop-352910.mp3"
 local INTRO_AUDIO_URL = "https://github.com/uhdidejjd-lang/94994/raw/refs/heads/main/lofiroomcafe-rock-drum-fill-short-punchy-percussion-loop-352910.mp3"
-local INTRO_AUDIO_CACHE = "E404_Hub_Intro.mp3"
-local INTRO_DURATION = 8.0
+local INTRO_AUDIO_CACHE = "E404_Hub_Intro_v2.mp3"
+local INTRO_DURATION = 8.1
 
 local Config = {
 	ToggleKey = Enum.KeyCode.RightShift,
@@ -66,10 +68,6 @@ local Translations = {
 		Days = " days",
 		LoadingChar = "Loading...",
 		IntroScriptLabel = "SCRIPT  •  E-404 HUB",
-		IntroPhase1 = "IGNITING CORE...",
-		IntroPhase2 = "SYNCING SCRIPT ENGINE...",
-		IntroPhase3 = "LOADING INTERFACE...",
-		IntroPhase4 = "SYSTEM READY",
 		Module01Title = "Module Preset 01",
 		Module01Sub = "Quick Action • Custom Callback Slot",
 		Module02Title = "Module Preset 02",
@@ -134,10 +132,6 @@ local Translations = {
 		Days = " วัน",
 		LoadingChar = "กำลังโหลด...",
 		IntroScriptLabel = "สคริปต์  •  E-404 HUB",
-		IntroPhase1 = "กำลังปลุกระบบ...",
-		IntroPhase2 = "เชื่อมต่อชุดคำสั่ง...",
-		IntroPhase3 = "จัดเตรียมหน้าต่างเมนู...",
-		IntroPhase4 = "พร้อมใช้งาน",
 		Module01Title = "โมดูลพื้นฐาน 01",
 		Module01Sub = "ทางลัด • ช่องเชื่อมต่อฟังก์ชัน",
 		Module02Title = "โมดูลพื้นฐาน 02",
@@ -509,10 +503,47 @@ local function syncAllCanvases()
 	end
 end
 
--- Start preparing the intro MP3 immediately at script launch
+-- Robust binary HTTP + MP3 validation & ContentProvider preloading for intro audio
 local introAudioAssetReady = nil
 local introAudioLoadDone = false
 local activeIntroSound = nil
+
+local function isValidMp3Bytes(bytes)
+	if type(bytes) ~= "string" or #bytes < 16384 then
+		return false
+	end
+	if bytes:match("^%s*<") then
+		return false
+	end
+	local b1, b2 = bytes:byte(1, 2)
+	if bytes:sub(1, 3) == "ID3" then
+		return true
+	end
+	if b1 == 255 and b2 and b2 >= 224 then
+		return true
+	end
+	return false
+end
+
+local function fetchBinaryUrl(url)
+	local reqFn = request or http_request or (syn and syn.request) or (http and http.request)
+	if type(reqFn) == "function" then
+		local okReq, res = pcall(reqFn, {
+			Url = url,
+			Method = "GET",
+		})
+		if okReq and type(res) == "table" and type(res.Body) == "string" and #res.Body > 0 then
+			return res.Body
+		end
+	end
+	local okHttp, body = pcall(function()
+		return game:HttpGet(url)
+	end)
+	if okHttp and type(body) == "string" and #body > 0 then
+		return body
+	end
+	return nil
+end
 
 task.spawn(function()
 	local getAsset = getcustomasset or getsynasset
@@ -521,32 +552,57 @@ task.spawn(function()
 		return
 	end
 
+	local resolvedAssetId = nil
 	if type(isfile) == "function" and isfile(INTRO_AUDIO_CACHE) then
-		local okCached, cachedAsset = pcall(getAsset, INTRO_AUDIO_CACHE)
-		if okCached and type(cachedAsset) == "string" and cachedAsset ~= "" then
-			introAudioAssetReady = cachedAsset
-			introAudioLoadDone = true
-			return
+		local validCached = true
+		if type(readfile) == "function" then
+			local okRead, cachedBytes = pcall(readfile, INTRO_AUDIO_CACHE)
+			validCached = okRead and isValidMp3Bytes(cachedBytes)
 		end
-	end
-
-	if type(writefile) ~= "function" then
-		introAudioLoadDone = true
-		return
-	end
-
-	local okHttp, rawAudio = pcall(function()
-		return game:HttpGet(INTRO_AUDIO_URL)
-	end)
-	if okHttp and type(rawAudio) == "string" and #rawAudio >= 128 then
-		local okWrite = pcall(writefile, INTRO_AUDIO_CACHE, rawAudio)
-		if okWrite then
-			local okAsset, assetId = pcall(getAsset, INTRO_AUDIO_CACHE)
-			if okAsset and type(assetId) == "string" and assetId ~= "" then
-				introAudioAssetReady = assetId
+		if validCached then
+			local okCached, cachedAsset = pcall(getAsset, INTRO_AUDIO_CACHE)
+			if okCached and type(cachedAsset) == "string" and cachedAsset ~= "" then
+				resolvedAssetId = cachedAsset
 			end
 		end
 	end
+
+	if not resolvedAssetId and type(writefile) == "function" then
+		local rawAudio = fetchBinaryUrl(INTRO_AUDIO_RAW_URL)
+		if not isValidMp3Bytes(rawAudio) then
+			rawAudio = fetchBinaryUrl(INTRO_AUDIO_URL)
+		end
+		if isValidMp3Bytes(rawAudio) then
+			local okWrite = pcall(writefile, INTRO_AUDIO_CACHE, rawAudio)
+			if okWrite then
+				local okAsset, assetId = pcall(getAsset, INTRO_AUDIO_CACHE)
+				if okAsset and type(assetId) == "string" and assetId ~= "" then
+					resolvedAssetId = assetId
+				end
+			end
+		end
+	end
+
+	if resolvedAssetId and not isDestroyed then
+		local snd = make("Sound", {
+			Name = "E404HubIntroAudio",
+			SoundId = resolvedAssetId,
+			Volume = 1,
+			PlaybackSpeed = 1,
+			Looped = false,
+		}, SoundService)
+		activeIntroSound = snd
+
+		pcall(function()
+			ContentProvider:PreloadAsync({ snd })
+		end)
+		local loadWaitStart = os.clock()
+		while not snd.IsLoaded and (os.clock() - loadWaitStart) < 2.5 and not isDestroyed do
+			task.wait(0.05)
+		end
+		introAudioAssetReady = resolvedAssetId
+	end
+
 	introAudioLoadDone = true
 end)
 
@@ -3082,412 +3138,361 @@ end)
 
 selectTab("Home")
 
--- Cinematic 8-second Launch Intro synced with MP3 soundtrack
+-- Clean open-screen floating logo & kinetic E-404 HUB text intro (no loading screen, no bars, no boxes)
 local function playIntroAndRevealMenu()
-	local IntroLayer = make("Frame", {
-		Name = "IntroLayer",
-		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Color3.fromRGB(4, 6, 14),
-		BackgroundTransparency = 1,
-		ClipsDescendants = true,
-		ZIndex = 100,
-	}, ScreenGui)
+	task.spawn(function()
+		-- Wait briefly so the MP3 is downloaded, decoded, and synced at second 0
+		local preloadWait = os.clock()
+		while not introAudioLoadDone and (os.clock() - preloadWait) < 4.5 and not isDestroyed do
+			task.wait(0.05)
+		end
+		if isDestroyed then
+			return
+		end
 
-	local introBgGrad = addSurfaceGradient(IntroLayer, Color3.fromRGB(8, 12, 26), Color3.fromRGB(3, 5, 11), 135)
+		local IntroLayer = make("Frame", {
+			Name = "IntroLayer",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			ClipsDescendants = true,
+			ZIndex = 100,
+		}, ScreenGui)
 
-	-- Subtle cyber grid lines
-	for i = 1, 6 do
-		make("Frame", {
-			Size = UDim2.new(1, 0, 0, 1),
-			Position = UDim2.new(0, 0, i / 7, 0),
+		local BeamCyan = make("Frame", {
+			Size = UDim2.new(0.55, 0, 0, 2),
+			Position = UDim2.new(-0.6, 0, 0.36, 0),
 			BackgroundColor3 = Theme.Cyan,
-			BackgroundTransparency = 0.92,
+			BackgroundTransparency = 0.15,
 			BorderSizePixel = 0,
-			ZIndex = 101,
+			ZIndex = 102,
 		}, IntroLayer)
-	end
+		make("UIGradient", {
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.5, 0),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+		}, BeamCyan)
 
-	local BeamCyan = make("Frame", {
-		Size = UDim2.new(0.45, 0, 0, 2),
-		Position = UDim2.new(-0.5, 0, 0.28, 0),
-		BackgroundColor3 = Theme.Cyan,
-		BackgroundTransparency = 0.2,
-		BorderSizePixel = 0,
-		ZIndex = 102,
-	}, IntroLayer)
-	make("UIGradient", {
-		Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 1),
-			NumberSequenceKeypoint.new(0.5, 0),
-			NumberSequenceKeypoint.new(1, 1),
-		}),
-	}, BeamCyan)
+		local BeamRed = make("Frame", {
+			Size = UDim2.new(0.55, 0, 0, 2),
+			Position = UDim2.new(1.15, 0, 0.64, 0),
+			BackgroundColor3 = Theme.Red,
+			BackgroundTransparency = 0.15,
+			BorderSizePixel = 0,
+			ZIndex = 102,
+		}, IntroLayer)
+		make("UIGradient", {
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.5, 0),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+		}, BeamRed)
 
-	local BeamRed = make("Frame", {
-		Size = UDim2.new(0.45, 0, 0, 2),
-		Position = UDim2.new(1.1, 0, 0.72, 0),
-		BackgroundColor3 = Theme.Red,
-		BackgroundTransparency = 0.2,
-		BorderSizePixel = 0,
-		ZIndex = 102,
-	}, IntroLayer)
-	make("UIGradient", {
-		Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 1),
-			NumberSequenceKeypoint.new(0.5, 0),
-			NumberSequenceKeypoint.new(1, 1),
-		}),
-	}, BeamRed)
-
-	local IntroStage = make("Frame", {
-		Size = UDim2.fromOffset(500, 286),
-		Position = UDim2.fromScale(0.5, 0.5),
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-		BackgroundTransparency = 1,
-		ClipsDescendants = false,
-		ZIndex = 105,
-	}, IntroLayer)
-	corner(IntroStage, 18)
-	addSurfaceGradient(IntroStage, Color3.fromRGB(16, 24, 46), Color3.fromRGB(7, 10, 20), 135)
-	local introStageStroke = addNeonBorder(IntroStage, 2.2, 20)
-	introStageStroke.Transparency = 1
-
-	local introScale = make("UIScale", { Scale = 0.7 }, IntroStage)
-
-	local function syncIntroScale()
-		local vp = getViewportSize()
-		return math.clamp(math.min(vp.X / 590, vp.Y / 350), 0.68, 1.32)
-	end
-
-	local IntroLogoBox = make("Frame", {
-		Size = UDim2.fromOffset(88, 88),
-		Position = UDim2.new(0.5, -44, 0, 22),
-		BackgroundColor3 = Theme.BgInput,
-		ClipsDescendants = true,
-		ZIndex = 108,
-	}, IntroStage)
-	corner(IntroLogoBox, 18)
-	local introLogoStroke = addNeonBorder(IntroLogoBox, 2.4, 30)
-	local introLogoScale = make("UIScale", { Scale = 0.1 }, IntroLogoBox)
-
-	IntroLogoImgRef = make("ImageLabel", {
-		Size = UDim2.new(1, -6, 1, -6),
-		Position = UDim2.fromOffset(3, 3),
-		BackgroundTransparency = 1,
-		ScaleType = Enum.ScaleType.Fit,
-		Image = TopLogoImg.Visible and TopLogoImg.Image or "",
-		Visible = TopLogoImg.Visible,
-		ZIndex = 109,
-	}, IntroLogoBox)
-	corner(IntroLogoImgRef, 15)
-
-	IntroLogoFallbackRef = make("TextLabel", {
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		Text = "E4",
-		Font = Enum.Font.GothamBlack,
-		TextSize = 34,
-		TextColor3 = Theme.Cyan,
-		Visible = not TopLogoImg.Visible,
-		ZIndex = 109,
-	}, IntroLogoBox)
-
-	local IntroTitleGlow = make("TextLabel", {
-		Size = UDim2.new(1, -24, 0, 46),
-		Position = UDim2.new(0, 14, 0, 124),
-		BackgroundTransparency = 1,
-		Text = "",
-		Font = Enum.Font.GothamBlack,
-		TextSize = 34,
-		TextColor3 = Theme.Cyan,
-		TextTransparency = 0.55,
-		ZIndex = 107,
-	}, IntroStage)
-
-	local IntroTitle = make("TextLabel", {
-		Size = UDim2.new(1, -24, 0, 46),
-		Position = UDim2.new(0, 12, 0, 122),
-		BackgroundTransparency = 1,
-		Text = "",
-		Font = Enum.Font.GothamBlack,
-		TextSize = 34,
-		TextColor3 = Theme.Text,
-		ZIndex = 109,
-	}, IntroStage)
-
-	local IntroScriptTag = make("TextLabel", {
-		Size = UDim2.new(1, -36, 0, 22),
-		Position = UDim2.new(0, 18, 0, 170),
-		BackgroundTransparency = 1,
-		Text = "",
-		Font = Enum.Font.GothamBold,
-		TextSize = 13,
-		TextColor3 = Theme.Cyan,
-		ZIndex = 109,
-	}, IntroStage)
-
-	local IntroProgressTrack = make("Frame", {
-		Size = UDim2.fromOffset(310, 6),
-		Position = UDim2.new(0.5, -155, 0, 212),
-		BackgroundColor3 = Theme.BgInput,
-		ClipsDescendants = true,
-		ZIndex = 108,
-	}, IntroStage)
-	corner(IntroProgressTrack, 3)
-	local introProgressStroke = stroke(IntroProgressTrack, Theme.BorderBright, 1, 0.35)
-
-	local IntroProgressFill = make("Frame", {
-		Size = UDim2.new(0, 0, 1, 0),
-		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-		BorderSizePixel = 0,
-		ZIndex = 109,
-	}, IntroProgressTrack)
-	corner(IntroProgressFill, 3)
-	addButtonGradient(IntroProgressFill, Theme.Cyan, Theme.Red)
-
-	local IntroPhaseLabel = make("TextLabel", {
-		Size = UDim2.fromOffset(220, 18),
-		Position = UDim2.new(0.5, -155, 0, 226),
-		BackgroundTransparency = 1,
-		Text = tr("IntroPhase1"),
-		Font = Enum.Font.GothamBold,
-		TextSize = 11,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = Theme.SubText,
-		ZIndex = 109,
-	}, IntroStage)
-
-	local IntroPercentLabel = make("TextLabel", {
-		Size = UDim2.fromOffset(90, 18),
-		Position = UDim2.new(0.5, 65, 0, 226),
-		BackgroundTransparency = 1,
-		Text = "0%",
-		Font = Enum.Font.GothamBlack,
-		TextSize = 11,
-		TextXAlignment = Enum.TextXAlignment.Right,
-		TextColor3 = Theme.Cyan,
-		ZIndex = 109,
-	}, IntroStage)
-
-	local function playSoundNow(assetId)
-		if isDestroyed or not assetId or activeIntroSound then
-			return
-		end
-		local snd = make("Sound", {
-			Name = "E404HubIntroAudio",
-			SoundId = assetId,
-			Volume = 0.85,
-			Looped = false,
-		}, SoundService)
-		activeIntroSound = snd
-		pcall(function()
-			snd:Play()
-		end)
-	end
-
-	-- Start sound immediately if already resolved, or launch as soon as download completes
-	if introAudioAssetReady then
-		playSoundNow(introAudioAssetReady)
-	else
-		task.spawn(function()
-			local waitStart = os.clock()
-			while not introAudioLoadDone and (os.clock() - waitStart) < 3.5 and not isDestroyed and not introFinished do
-				task.wait(0.05)
-			end
-			if introAudioAssetReady and not isDestroyed and not introFinished then
-				playSoundNow(introAudioAssetReady)
-			end
-		end)
-	end
-
-	local targetStageScale = syncIntroScale()
-	introScale.Scale = targetStageScale * 0.78
-
-	TweenService:Create(IntroLayer, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		BackgroundTransparency = 0.14,
-	}):Play()
-	TweenService:Create(IntroStage, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		BackgroundTransparency = 0.08,
-	}):Play()
-	TweenService:Create(introStageStroke, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		Transparency = 0.05,
-	}):Play()
-	TweenService:Create(introScale, TweenInfo.new(0.55, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-		Scale = targetStageScale,
-	}):Play()
-	TweenService:Create(introLogoScale, TweenInfo.new(0.65, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-		Scale = 1,
-	}):Play()
-
-	spawnBurstRing(IntroLogoBox, Theme.Cyan, 18, 1.85, 0.75, 2.8)
-	TweenService:Create(BeamCyan, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), {
-		Position = UDim2.new(1.1, 0, 0.28, 0),
-	}):Play()
-	TweenService:Create(BeamRed, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), {
-		Position = UDim2.new(-0.55, 0, 0.72, 0),
-	}):Play()
-
-	local fullTitle = "E-404 HUB"
-	local fullScriptTag = tr("IntroScriptLabel")
-	local introStart = os.clock()
-	local didShock1 = false
-	local didShock2 = false
-	local didShock3 = false
-	local didPhase4 = false
-
-	local introConn
-	introConn = RunService.RenderStepped:Connect(function()
-		if isDestroyed or introFinished then
-			if introConn and introConn.Connected then
-				introConn:Disconnect()
-			end
-			return
+		local particles = {}
+		for i = 1, 14 do
+			local sizePx = (i % 3 == 0) and 6 or 4
+			local pColor = (i % 3 == 0) and Theme.Red or ((i % 2 == 0) and Theme.Cyan or Theme.Text)
+			local dot = make("Frame", {
+				Size = UDim2.fromOffset(sizePx, sizePx),
+				Position = UDim2.fromScale(0.12 + ((i * 19) % 76) / 100, 0.22 + ((i * 29) % 56) / 100),
+				BackgroundColor3 = pColor,
+				BackgroundTransparency = 0.35,
+				BorderSizePixel = 0,
+				ZIndex = 103,
+			}, IntroLayer)
+			corner(dot, 999)
+			table.insert(particles, {
+				inst = dot,
+				baseX = 0.12 + ((i * 19) % 76) / 100,
+				baseY = 0.22 + ((i * 29) % 56) / 100,
+				speed = 0.8 + (i % 4) * 0.35,
+				phase = i * 0.7,
+			})
 		end
 
-		local elapsed = os.clock() - introStart
-		local progress = math.clamp(elapsed / INTRO_DURATION, 0, 1)
+		local IntroCenterHolder = make("Frame", {
+			Size = UDim2.fromOffset(540, 230),
+			Position = UDim2.fromScale(0.5, 0.5),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			BackgroundTransparency = 1,
+			ClipsDescendants = false,
+			ZIndex = 105,
+		}, IntroLayer)
 
-		introBgGrad.Rotation = (135 + elapsed * 24) % 360
-		IntroProgressFill.Size = UDim2.new(progress, 0, 1, 0)
-		IntroPercentLabel.Text = string.format("%d%%", math.floor(progress * 100))
-
-		-- Typewriter title reveal (0.4s -> 2.4s)
-		local titleCount = math.clamp(math.floor(((elapsed - 0.35) / 1.6) * #fullTitle), 0, #fullTitle)
-		local shownTitle = string.sub(fullTitle, 1, titleCount)
-		IntroTitle.Text = shownTitle
-		IntroTitleGlow.Text = shownTitle
-
-		-- Subtle kinetic glitch glow on beat windows
-		if (elapsed > 1.8 and elapsed < 2.2) or (elapsed > 4.2 and elapsed < 4.55) or (elapsed > 6.6 and elapsed < 6.95) then
-			local jx = math.sin(elapsed * 90) * 3
-			local jy = math.cos(elapsed * 75) * 1.5
-			IntroTitleGlow.Position = UDim2.new(0, 14 + jx, 0, 124 + jy)
-			IntroTitleGlow.TextColor3 = math.floor(elapsed * 20) % 2 == 0 and Theme.Red or Theme.Cyan
-		else
-			IntroTitleGlow.Position = UDim2.new(0, 14, 0, 124)
-			IntroTitleGlow.TextColor3 = Theme.Cyan
+		local function syncIntroScale()
+			local vp = getViewportSize()
+			return math.clamp(math.min(vp.X / 580, vp.Y / 290), 0.7, 1.35)
 		end
 
-		-- Typewriter script tagline (2.2s -> 4.6s)
-		local tagCount = math.clamp(math.floor(((elapsed - 2.1) / 2.2) * #fullScriptTag), 0, #fullScriptTag)
-		IntroScriptTag.Text = string.sub(fullScriptTag, 1, tagCount)
+		local targetIntroScale = syncIntroScale()
+		local introScale = make("UIScale", { Scale = targetIntroScale * 0.72 }, IntroCenterHolder)
 
-		if elapsed >= 1.9 and not didShock1 then
-			didShock1 = true
-			IntroPhaseLabel.Text = tr("IntroPhase2")
-			spawnBurstRing(IntroLogoBox, Theme.Red, 18, 2.0, 0.7, 2.4)
-			BeamCyan.Position = UDim2.new(-0.5, 0, 0.28, 0)
-			TweenService:Create(BeamCyan, TweenInfo.new(1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), {
-				Position = UDim2.new(1.1, 0, 0.28, 0),
-			}):Play()
-		end
+		local IntroLogoAnchor = make("Frame", {
+			Size = UDim2.fromOffset(88, 88),
+			Position = UDim2.new(0.5, -44, 0, 8),
+			BackgroundTransparency = 1,
+			ClipsDescendants = false,
+			ZIndex = 108,
+		}, IntroCenterHolder)
+		local introLogoScale = make("UIScale", { Scale = 0.1 }, IntroLogoAnchor)
 
-		if elapsed >= 4.2 and not didShock2 then
-			didShock2 = true
-			IntroPhaseLabel.Text = tr("IntroPhase3")
-			spawnBurstRing(IntroStage, Theme.Cyan, 18, 1.15, 0.75, 2.4)
-			BeamRed.Position = UDim2.new(1.1, 0, 0.72, 0)
-			TweenService:Create(BeamRed, TweenInfo.new(1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), {
-				Position = UDim2.new(-0.55, 0, 0.72, 0),
-			}):Play()
-		end
+		IntroLogoImgRef = make("ImageLabel", {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			ScaleType = Enum.ScaleType.Fit,
+			Image = TopLogoImg.Visible and TopLogoImg.Image or "",
+			Visible = TopLogoImg.Visible,
+			ZIndex = 109,
+		}, IntroLogoAnchor)
+		corner(IntroLogoImgRef, 999)
 
-		if elapsed >= 6.4 and not didShock3 then
-			didShock3 = true
-			spawnBurstRing(IntroLogoBox, Theme.Cyan, 18, 2.1, 0.7, 2.8)
-			spawnBurstRing(IntroStage, Theme.Red, 18, 1.18, 0.8, 2.4)
-		end
+		IntroLogoFallbackRef = make("TextLabel", {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Text = "E4",
+			Font = Enum.Font.GothamBlack,
+			TextSize = 40,
+			TextColor3 = Theme.Cyan,
+			TextStrokeColor3 = Color3.fromRGB(0, 0, 0),
+			TextStrokeTransparency = 0.3,
+			Visible = not TopLogoImg.Visible,
+			ZIndex = 109,
+		}, IntroLogoAnchor)
 
-		if elapsed >= 7.3 and not didPhase4 then
-			didPhase4 = true
-			IntroPhaseLabel.Text = tr("IntroPhase4")
-			IntroPhaseLabel.TextColor3 = Theme.Green
-			IntroPercentLabel.TextColor3 = Theme.Green
-		end
+		local IntroTitleCyan = make("TextLabel", {
+			Size = UDim2.new(1, 0, 0, 56),
+			Position = UDim2.new(0, 3, 0, 108),
+			BackgroundTransparency = 1,
+			Text = "",
+			Font = Enum.Font.GothamBlack,
+			TextSize = 46,
+			TextColor3 = Theme.Cyan,
+			TextTransparency = 0.42,
+			ZIndex = 107,
+		}, IntroCenterHolder)
 
-		-- Finish synced with ~8s audio end (capped between 7.8s and 9.2s)
-		local audioEnded = (not activeIntroSound) or (not activeIntroSound.IsPlaying)
-		if (elapsed >= 7.8 and audioEnded) or elapsed >= 9.2 then
-			introFinished = true
-			if introConn and introConn.Connected then
-				introConn:Disconnect()
-			end
+		local IntroTitleRed = make("TextLabel", {
+			Size = UDim2.new(1, 0, 0, 56),
+			Position = UDim2.new(0, -3, 0, 108),
+			BackgroundTransparency = 1,
+			Text = "",
+			Font = Enum.Font.GothamBlack,
+			TextSize = 46,
+			TextColor3 = Theme.Red,
+			TextTransparency = 0.48,
+			ZIndex = 107,
+		}, IntroCenterHolder)
 
-			spawnBurstRing(IntroStage, Theme.Cyan, 18, 1.24, 0.45, 3.0)
-			TweenService:Create(introScale, TweenInfo.new(0.42, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
-				Scale = targetStageScale * 1.14,
-			}):Play()
-			TweenService:Create(IntroStage, TweenInfo.new(0.38, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-				BackgroundTransparency = 1,
-			}):Play()
-			TweenService:Create(introStageStroke, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-				Transparency = 1,
-			}):Play()
-			TweenService:Create(introLogoStroke, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-				Transparency = 1,
-			}):Play()
-			TweenService:Create(IntroLogoBox, TweenInfo.new(0.32, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-				BackgroundTransparency = 1,
-			}):Play()
-			if IntroLogoImgRef and IntroLogoImgRef.Parent then
-				TweenService:Create(IntroLogoImgRef, TweenInfo.new(0.32, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-					ImageTransparency = 1,
-				}):Play()
-			end
-			if IntroLogoFallbackRef and IntroLogoFallbackRef.Parent then
-				TweenService:Create(IntroLogoFallbackRef, TweenInfo.new(0.32, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-					TextTransparency = 1,
-				}):Play()
-			end
-			TweenService:Create(IntroTitle, TweenInfo.new(0.32, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-				TextTransparency = 1,
-			}):Play()
-			TweenService:Create(IntroTitleGlow, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-				TextTransparency = 1,
-			}):Play()
-			TweenService:Create(IntroScriptTag, TweenInfo.new(0.32, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-				TextTransparency = 1,
-			}):Play()
-			TweenService:Create(IntroProgressTrack, TweenInfo.new(0.32, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-				BackgroundTransparency = 1,
-			}):Play()
-			TweenService:Create(introProgressStroke, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-				Transparency = 1,
-			}):Play()
-			TweenService:Create(IntroProgressFill, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-				BackgroundTransparency = 1,
-			}):Play()
-			TweenService:Create(IntroPhaseLabel, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-				TextTransparency = 1,
-			}):Play()
-			TweenService:Create(IntroPercentLabel, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-				TextTransparency = 1,
-			}):Play()
-			TweenService:Create(IntroLayer, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-				BackgroundTransparency = 1,
-			}):Play()
+		local IntroTitle = make("TextLabel", {
+			Size = UDim2.new(1, 0, 0, 56),
+			Position = UDim2.new(0, 0, 0, 106),
+			BackgroundTransparency = 1,
+			Text = "",
+			Font = Enum.Font.GothamBlack,
+			TextSize = 46,
+			TextColor3 = Theme.Text,
+			TextStrokeColor3 = Color3.fromRGB(4, 10, 24),
+			TextStrokeTransparency = 0.2,
+			ZIndex = 110,
+		}, IntroCenterHolder)
 
-			setMenuOpen(true)
-			notify("E-404 Hub", tr("LoadedMsg") .. Config.ToggleKey.Name, Theme.Cyan)
+		local IntroScriptTag = make("TextLabel", {
+			Size = UDim2.new(1, 0, 0, 26),
+			Position = UDim2.new(0, 0, 0, 168),
+			BackgroundTransparency = 1,
+			Text = "",
+			Font = Enum.Font.GothamBold,
+			TextSize = 15,
+			TextColor3 = Theme.Cyan,
+			TextStrokeColor3 = Color3.fromRGB(4, 10, 24),
+			TextStrokeTransparency = 0.25,
+			ZIndex = 110,
+		}, IntroCenterHolder)
 
-			task.delay(0.48, function()
-				if IntroLayer and IntroLayer.Parent then
-					IntroLayer:Destroy()
-				end
-				IntroLogoImgRef = nil
-				IntroLogoFallbackRef = nil
-				if activeIntroSound then
+		-- Trigger MP3 soundtrack at exact visual launch
+		if activeIntroSound and activeIntroSound.Parent then
+			pcall(function()
+				activeIntroSound.TimePosition = 0
+				activeIntroSound.Volume = 1
+				activeIntroSound:Play()
+			end)
+			task.delay(0.06, function()
+				if activeIntroSound and activeIntroSound.Parent and not activeIntroSound.IsPlaying and not isDestroyed and not introFinished then
 					pcall(function()
-						activeIntroSound:Stop()
-						activeIntroSound:Destroy()
+						activeIntroSound:Play()
 					end)
-					activeIntroSound = nil
 				end
 			end)
 		end
+
+		TweenService:Create(introScale, TweenInfo.new(0.55, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			Scale = targetIntroScale,
+		}):Play()
+		TweenService:Create(introLogoScale, TweenInfo.new(0.6, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			Scale = 1,
+		}):Play()
+
+		spawnBurstRing(IntroLogoAnchor, Theme.Cyan, 999, 2.2, 0.75, 2.8)
+		TweenService:Create(BeamCyan, TweenInfo.new(1.0, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), {
+			Position = UDim2.new(1.15, 0, 0.36, 0),
+		}):Play()
+		TweenService:Create(BeamRed, TweenInfo.new(1.0, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), {
+			Position = UDim2.new(-0.6, 0, 0.64, 0),
+		}):Play()
+
+		local fullTitle = "E-404 HUB"
+		local fullScriptTag = tr("IntroScriptLabel")
+		local introStart = os.clock()
+		local didShock1 = false
+		local didShock2 = false
+		local didShock3 = false
+
+		local introConn
+		introConn = RunService.RenderStepped:Connect(function()
+			if isDestroyed or introFinished then
+				if introConn and introConn.Connected then
+					introConn:Disconnect()
+				end
+				return
+			end
+
+			local elapsed = os.clock() - introStart
+
+			-- Smooth floating logo hover
+			local floatY = math.sin(elapsed * 2.8) * 4
+			IntroLogoAnchor.Position = UDim2.new(0.5, -44, 0, 8 + floatY)
+
+			-- Animate ambient luminous particles
+			for _, p in ipairs(particles) do
+				if p.inst and p.inst.Parent then
+					local px = p.baseX + math.sin(elapsed * p.speed + p.phase) * 0.03
+					local py = p.baseY - ((elapsed * 0.04 * p.speed) % 0.18)
+					p.inst.Position = UDim2.fromScale(px, py)
+					p.inst.BackgroundTransparency = 0.25 + 0.45 * (0.5 + 0.5 * math.sin(elapsed * 3.5 + p.phase))
+				end
+			end
+
+			-- Typewriter kinetic reveal
+			local titleCount = math.clamp(math.floor(((elapsed - 0.18) / 1.35) * #fullTitle), 0, #fullTitle)
+			local shownTitle = string.sub(fullTitle, 1, titleCount)
+			IntroTitle.Text = shownTitle
+			IntroTitleCyan.Text = shownTitle
+			IntroTitleRed.Text = shownTitle
+
+			-- Cyber RGB beat glitch pulses
+			if (elapsed > 1.7 and elapsed < 2.1) or (elapsed > 4.1 and elapsed < 4.5) or (elapsed > 6.4 and elapsed < 6.85) then
+				local jx = math.sin(elapsed * 95) * 5
+				local jy = math.cos(elapsed * 80) * 2
+				IntroTitleCyan.Position = UDim2.new(0, 4 + jx, 0, 108 + jy)
+				IntroTitleRed.Position = UDim2.new(0, -4 - jx, 0, 108 - jy)
+			else
+				IntroTitleCyan.Position = UDim2.new(0, 2, 0, 107)
+				IntroTitleRed.Position = UDim2.new(0, -2, 0, 107)
+			end
+
+			local tagCount = math.clamp(math.floor(((elapsed - 1.6) / 1.9) * #fullScriptTag), 0, #fullScriptTag)
+			IntroScriptTag.Text = string.sub(fullScriptTag, 1, tagCount)
+
+			if elapsed >= 1.85 and not didShock1 then
+				didShock1 = true
+				spawnBurstRing(IntroLogoAnchor, Theme.Red, 999, 2.5, 0.75, 2.4)
+				BeamCyan.Position = UDim2.new(-0.6, 0, 0.36, 0)
+				TweenService:Create(BeamCyan, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), {
+					Position = UDim2.new(1.15, 0, 0.36, 0),
+				}):Play()
+			end
+
+			if elapsed >= 4.1 and not didShock2 then
+				didShock2 = true
+				spawnBurstRing(IntroLogoAnchor, Theme.Cyan, 999, 2.8, 0.8, 2.6)
+				BeamRed.Position = UDim2.new(1.15, 0, 0.64, 0)
+				TweenService:Create(BeamRed, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), {
+					Position = UDim2.new(-0.6, 0, 0.64, 0),
+				}):Play()
+			end
+
+			if elapsed >= 6.4 and not didShock3 then
+				didShock3 = true
+				spawnBurstRing(IntroLogoAnchor, Theme.Cyan, 999, 2.6, 0.7, 3.0)
+				spawnBurstRing(IntroLogoAnchor, Theme.Red, 999, 3.2, 0.85, 2.2)
+			end
+
+			-- Sync end directly with the MP3 track duration (~8.1s)
+			local trackLength = (activeIntroSound and activeIntroSound.TimeLength and activeIntroSound.TimeLength > 1) and activeIntroSound.TimeLength or INTRO_DURATION
+			local readyToFinish
+			if activeIntroSound then
+				readyToFinish = (elapsed >= math.max(trackLength - 0.15, 7.6) and not activeIntroSound.IsPlaying)
+					or elapsed >= math.max(trackLength + 0.9, 9.2)
+			else
+				readyToFinish = elapsed >= INTRO_DURATION
+			end
+
+			if readyToFinish then
+				introFinished = true
+				if introConn and introConn.Connected then
+					introConn:Disconnect()
+				end
+
+				spawnBurstRing(IntroLogoAnchor, Theme.Cyan, 999, 3.4, 0.45, 3.0)
+				TweenService:Create(introScale, TweenInfo.new(0.42, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+					Scale = targetIntroScale * 1.18,
+				}):Play()
+				if IntroLogoImgRef and IntroLogoImgRef.Parent then
+					TweenService:Create(IntroLogoImgRef, TweenInfo.new(0.32, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+						ImageTransparency = 1,
+					}):Play()
+				end
+				if IntroLogoFallbackRef and IntroLogoFallbackRef.Parent then
+					TweenService:Create(IntroLogoFallbackRef, TweenInfo.new(0.32, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+						TextTransparency = 1,
+						TextStrokeTransparency = 1,
+					}):Play()
+				end
+				TweenService:Create(IntroTitle, TweenInfo.new(0.34, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+					TextTransparency = 1,
+					TextStrokeTransparency = 1,
+				}):Play()
+				TweenService:Create(IntroTitleCyan, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+					TextTransparency = 1,
+				}):Play()
+				TweenService:Create(IntroTitleRed, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+					TextTransparency = 1,
+				}):Play()
+				TweenService:Create(IntroScriptTag, TweenInfo.new(0.32, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+					TextTransparency = 1,
+					TextStrokeTransparency = 1,
+				}):Play()
+				for _, p in ipairs(particles) do
+					if p.inst and p.inst.Parent then
+						TweenService:Create(p.inst, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+							BackgroundTransparency = 1,
+						}):Play()
+					end
+				end
+
+				setMenuOpen(true)
+				notify("E-404 Hub", tr("LoadedMsg") .. Config.ToggleKey.Name, Theme.Cyan)
+
+				task.delay(0.46, function()
+					if IntroLayer and IntroLayer.Parent then
+						IntroLayer:Destroy()
+					end
+					IntroLogoImgRef = nil
+					IntroLogoFallbackRef = nil
+					if activeIntroSound then
+						pcall(function()
+							activeIntroSound:Stop()
+							activeIntroSound:Destroy()
+						end)
+						activeIntroSound = nil
+					end
+				end)
+			end
+		end)
+		trackConn(introConn)
 	end)
-	trackConn(introConn)
 end
 
 playIntroAndRevealMenu()
