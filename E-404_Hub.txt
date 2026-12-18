@@ -2,6 +2,7 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
 
 local LocalPlayer = Players.LocalPlayer
 local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
@@ -11,8 +12,17 @@ if OldGui then
 	OldGui:Destroy()
 end
 
+local OldSound = SoundService:FindFirstChild("E404HubIntroAudio")
+if OldSound then
+	OldSound:Stop()
+	OldSound:Destroy()
+end
+
 local LOGO_URL = "https://github.com/objwghd-maker/picture-E-404/raw/refs/heads/main/base64.txt"
 local LOGO_CACHE_FILE = "E404_Hub_Logo.png"
+local INTRO_AUDIO_URL = "https://github.com/uhdidejjd-lang/94994/raw/refs/heads/main/lofiroomcafe-rock-drum-fill-short-punchy-percussion-loop-352910.mp3"
+local INTRO_AUDIO_CACHE = "E404_Hub_Intro.mp3"
+local INTRO_DURATION = 8.0
 
 local Config = {
 	ToggleKey = Enum.KeyCode.RightShift,
@@ -28,9 +38,7 @@ local Translations = {
 	en = {
 		TabHome = "Home",
 		TabScripts = "Scripts",
-		TabGames = "Games",
 		TabSettings = "Settings",
-		TabCredits = "Credits",
 		CenterTitle = "★  Script Hub",
 		CommandTitle = "⚡  Command",
 		CommandPlaceholder = "Paste Lua or loadstring(...)...",
@@ -57,6 +65,11 @@ local Translations = {
 		ProfileHp = "HP",
 		Days = " days",
 		LoadingChar = "Loading...",
+		IntroScriptLabel = "SCRIPT  •  E-404 HUB",
+		IntroPhase1 = "IGNITING CORE...",
+		IntroPhase2 = "SYNCING SCRIPT ENGINE...",
+		IntroPhase3 = "LOADING INTERFACE...",
+		IntroPhase4 = "SYSTEM READY",
 		Module01Title = "Module Preset 01",
 		Module01Sub = "Quick Action • Custom Callback Slot",
 		Module02Title = "Module Preset 02",
@@ -71,14 +84,6 @@ local Translations = {
 		Script03Sub = "Load sample snippet into Command box",
 		UniversalTitle = "Universal Template",
 		UniversalSub = "Clean starter callback for any place",
-		Game01Title = "Game Module 01",
-		Game01Sub = "Connect your game-specific UI function",
-		Game02Title = "Game Module 02",
-		Game02Sub = "Connect your game-specific UI function",
-		Game03Title = "Game Module 03",
-		Game03Sub = "Connect your game-specific UI function",
-		GameAllTitle = "Universal Mode",
-		GameAllSub = "Compatible across all scenes",
 		SetAnimTitle = "UI Animations",
 		SetAnimSub = "Smooth transitions & button feedback",
 		SetNeonTitle = "Neon Border Flow",
@@ -94,11 +99,6 @@ local Translations = {
 		SetResetTitle = "Reset Layout Position",
 		SetResetSub = "Center window, reset size & toggle",
 		ResetBtn = "Reset",
-		CredHubSub = "Base Menu",
-		CredInfoBtn = "Info",
-		CredCtrlTitle = "Menu Controls",
-		CredCtrlSub = "Drag 4 corners to resize or press hotkey",
-		CredOkBtn = "OK",
 		LangSwitchedTitle = "Language",
 		LangSwitchedMsg = "Switched to English",
 		LoadedMsg = "Loaded • Tap - to minimize or press ",
@@ -106,9 +106,7 @@ local Translations = {
 	th = {
 		TabHome = "หน้าหลัก",
 		TabScripts = "สคริปต์",
-		TabGames = "เกม",
 		TabSettings = "ตั้งค่า",
-		TabCredits = "เครดิต",
 		CenterTitle = "★  ศูนย์รวมสคริปต์",
 		CommandTitle = "⚡  คำสั่ง",
 		CommandPlaceholder = "วางโค้ด Lua หรือ loadstring(...)...",
@@ -135,6 +133,11 @@ local Translations = {
 		ProfileHp = "พลังชีวิต",
 		Days = " วัน",
 		LoadingChar = "กำลังโหลด...",
+		IntroScriptLabel = "สคริปต์  •  E-404 HUB",
+		IntroPhase1 = "กำลังปลุกระบบ...",
+		IntroPhase2 = "เชื่อมต่อชุดคำสั่ง...",
+		IntroPhase3 = "จัดเตรียมหน้าต่างเมนู...",
+		IntroPhase4 = "พร้อมใช้งาน",
 		Module01Title = "โมดูลพื้นฐาน 01",
 		Module01Sub = "ทางลัด • ช่องเชื่อมต่อฟังก์ชัน",
 		Module02Title = "โมดูลพื้นฐาน 02",
@@ -149,14 +152,6 @@ local Translations = {
 		Script03Sub = "โหลดโค้ดตัวอย่างเข้าช่องคำสั่ง",
 		UniversalTitle = "เทมเพลตทั่วไป",
 		UniversalSub = "โครงสร้างพื้นฐานสำหรับทุกแมพ",
-		Game01Title = "โมดูลเกม 01",
-		Game01Sub = "เชื่อมต่อฟังก์ชันเฉพาะของเกม",
-		Game02Title = "โมดูลเกม 02",
-		Game02Sub = "เชื่อมต่อฟังก์ชันเฉพาะของเกม",
-		Game03Title = "โมดูลเกม 03",
-		Game03Sub = "เชื่อมต่อฟังก์ชันเฉพาะของเกม",
-		GameAllTitle = "โหมดทั่วไป",
-		GameAllSub = "ใช้งานได้กับทุกฉาก",
 		SetAnimTitle = "แอนิเมชันเมนู",
 		SetAnimSub = "เปิด-ปิดเอฟเฟกต์เคลื่อนไหวปุ่ม",
 		SetNeonTitle = "แสงขอบนีออน",
@@ -172,11 +167,6 @@ local Translations = {
 		SetResetTitle = "รีเซ็ตตำแหน่งและขนาด",
 		SetResetSub = "จัดกึ่งกลางหน้าต่างและขนาดเริ่มต้น",
 		ResetBtn = "รีเซ็ต",
-		CredHubSub = "เมนูพื้นฐาน",
-		CredInfoBtn = "ข้อมูล",
-		CredCtrlTitle = "การควบคุมเมนู",
-		CredCtrlSub = "ลากเส้น 4 มุมเพื่อย่อขยายหรือกดปุ่มลัด",
-		CredOkBtn = "ตกลง",
 		LangSwitchedTitle = "ภาษา",
 		LangSwitchedMsg = "เปลี่ยนเป็นภาษาไทยแล้ว",
 		LoadedMsg = "โหลดแล้ว • กด - เพื่อย่อหรือกด ",
@@ -195,32 +185,29 @@ local HubCallbacks = {
 	OnModuleAction = function(moduleName)
 		return moduleName
 	end,
-	OnSocialAction = function(platformName)
-		return platformName
-	end,
 }
 
 local Theme = {
 	BgDeep = Color3.fromRGB(6, 8, 16),
-	BgPanel = Color3.fromRGB(13, 18, 32),
-	BgPanelTop = Color3.fromRGB(20, 28, 48),
+	BgPanel = Color3.fromRGB(13, 18, 33),
+	BgPanelTop = Color3.fromRGB(22, 31, 54),
 	BgPanelBot = Color3.fromRGB(9, 13, 24),
-	BgCard = Color3.fromRGB(18, 26, 46),
-	BgCardTop = Color3.fromRGB(24, 34, 58),
-	BgCardBot = Color3.fromRGB(13, 19, 34),
-	BgCardHover = Color3.fromRGB(28, 39, 68),
+	BgCard = Color3.fromRGB(19, 28, 49),
+	BgCardTop = Color3.fromRGB(27, 38, 66),
+	BgCardBot = Color3.fromRGB(14, 20, 36),
+	BgCardHover = Color3.fromRGB(33, 46, 80),
 	BgInput = Color3.fromRGB(7, 10, 19),
-	Blue = Color3.fromRGB(29, 107, 255),
-	RoyalBlue = Color3.fromRGB(20, 76, 224),
-	Cyan = Color3.fromRGB(0, 212, 255),
-	Red = Color3.fromRGB(255, 38, 82),
-	Green = Color3.fromRGB(46, 228, 132),
-	Amber = Color3.fromRGB(255, 186, 54),
-	Text = Color3.fromRGB(244, 248, 255),
-	SubText = Color3.fromRGB(152, 168, 202),
-	Border = Color3.fromRGB(40, 54, 88),
-	BorderBright = Color3.fromRGB(64, 88, 142),
-	SwitchOff = Color3.fromRGB(36, 46, 72),
+	Blue = Color3.fromRGB(29, 112, 255),
+	RoyalBlue = Color3.fromRGB(20, 78, 228),
+	Cyan = Color3.fromRGB(0, 218, 255),
+	Red = Color3.fromRGB(255, 42, 88),
+	Green = Color3.fromRGB(48, 232, 136),
+	Amber = Color3.fromRGB(255, 190, 58),
+	Text = Color3.fromRGB(246, 249, 255),
+	SubText = Color3.fromRGB(174, 189, 222),
+	Border = Color3.fromRGB(44, 60, 98),
+	BorderBright = Color3.fromRGB(74, 102, 162),
+	SwitchOff = Color3.fromRGB(38, 49, 78),
 }
 
 local function make(className, props, parent)
@@ -273,7 +260,7 @@ local function addTopSheen(parent, zIndex, alpha)
 		Size = UDim2.new(1, -18, 0, 1),
 		Position = UDim2.new(0, 9, 0, 1),
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-		BackgroundTransparency = alpha or 0.78,
+		BackgroundTransparency = alpha or 0.76,
 		BorderSizePixel = 0,
 		ZIndex = zIndex or 16,
 	}, parent)
@@ -291,12 +278,12 @@ end
 local NeonGradients = {}
 
 local function addNeonBorder(parent, thickness, rotation)
-	local st = stroke(parent, Color3.fromRGB(255, 255, 255), thickness or 2, 0)
+	local st = stroke(parent, Color3.fromRGB(255, 255, 255), thickness or 2.2, 0)
 	local grad = make("UIGradient", {
 		Color = ColorSequence.new({
 			ColorSequenceKeypoint.new(0, Theme.Cyan),
-			ColorSequenceKeypoint.new(0.45, Theme.Blue),
-			ColorSequenceKeypoint.new(0.75, Theme.Red),
+			ColorSequenceKeypoint.new(0.42, Theme.Blue),
+			ColorSequenceKeypoint.new(0.72, Theme.Red),
 			ColorSequenceKeypoint.new(1, Theme.Cyan),
 		}),
 		Rotation = rotation or 25,
@@ -331,6 +318,88 @@ local function playTween(target, duration, style, direction, props)
 	local tw = TweenService:Create(target, info, props)
 	tw:Play()
 	return tw
+end
+
+local function spawnRippleEffect(hostFrame, rippleColor, zIndex)
+	if not Config.Animations or not hostFrame or not hostFrame.Parent then
+		return
+	end
+	local clip = hostFrame:FindFirstChild("_RippleClip")
+	if not clip then
+		clip = make("Frame", {
+			Name = "_RippleClip",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			ClipsDescendants = true,
+			ZIndex = zIndex or 17,
+		}, hostFrame)
+		local srcCorner = hostFrame:FindFirstChildOfClass("UICorner")
+		if srcCorner then
+			corner(clip, srcCorner.CornerRadius.Offset)
+		end
+	end
+
+	local circle = make("Frame", {
+		Size = UDim2.fromOffset(14, 14),
+		Position = UDim2.fromScale(0.5, 0.5),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		BackgroundColor3 = rippleColor or Theme.Cyan,
+		BackgroundTransparency = 0.5,
+		BorderSizePixel = 0,
+		ZIndex = (zIndex or 17),
+	}, clip)
+	corner(circle, 999)
+
+	local maxDim = math.max(hostFrame.AbsoluteSize.X, hostFrame.AbsoluteSize.Y, 64) * 1.45
+	local tw = TweenService:Create(
+		circle,
+		TweenInfo.new(0.38, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+		{
+			Size = UDim2.fromOffset(maxDim, maxDim),
+			BackgroundTransparency = 1,
+		}
+	)
+	tw:Play()
+	tw.Completed:Connect(function()
+		if circle and circle.Parent then
+			circle:Destroy()
+		end
+	end)
+end
+
+local function spawnBurstRing(targetFrame, color, cornerRadius, targetScale, duration, thickness)
+	if not Config.Animations or not targetFrame or not targetFrame.Parent then
+		return
+	end
+	local ring = make("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		Position = UDim2.fromScale(0.5, 0.5),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		BackgroundTransparency = 1,
+		ZIndex = math.max(targetFrame.ZIndex + 6, 30),
+	}, targetFrame)
+	corner(ring, cornerRadius or 14)
+	local ringStroke = stroke(ring, color or Theme.Cyan, thickness or 2.5, 0.08)
+	local ringScale = make("UIScale", { Scale = 1 }, ring)
+
+	local dur = duration or 0.44
+	local twScale = TweenService:Create(
+		ringScale,
+		TweenInfo.new(dur, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+		{ Scale = targetScale or 1.4 }
+	)
+	local twFade = TweenService:Create(
+		ringStroke,
+		TweenInfo.new(dur, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		{ Transparency = 1, Thickness = 0.6 }
+	)
+	twScale:Play()
+	twFade:Play()
+	twScale.Completed:Connect(function()
+		if ring and ring.Parent then
+			ring:Destroy()
+		end
+	end)
 end
 
 local function decodeBase64(data)
@@ -420,6 +489,8 @@ local Connections = {}
 local LocaleListeners = {}
 local CanvasSyncCallbacks = {}
 local CleanupCallbacks = {}
+local IntroLogoImgRef = nil
+local IntroLogoFallbackRef = nil
 
 local function trackConn(conn)
 	if conn then
@@ -438,9 +509,60 @@ local function syncAllCanvases()
 	end
 end
 
+-- Start preparing the intro MP3 immediately at script launch
+local introAudioAssetReady = nil
+local introAudioLoadDone = false
+local activeIntroSound = nil
+
+task.spawn(function()
+	local getAsset = getcustomasset or getsynasset
+	if type(getAsset) ~= "function" then
+		introAudioLoadDone = true
+		return
+	end
+
+	if type(isfile) == "function" and isfile(INTRO_AUDIO_CACHE) then
+		local okCached, cachedAsset = pcall(getAsset, INTRO_AUDIO_CACHE)
+		if okCached and type(cachedAsset) == "string" and cachedAsset ~= "" then
+			introAudioAssetReady = cachedAsset
+			introAudioLoadDone = true
+			return
+		end
+	end
+
+	if type(writefile) ~= "function" then
+		introAudioLoadDone = true
+		return
+	end
+
+	local okHttp, rawAudio = pcall(function()
+		return game:HttpGet(INTRO_AUDIO_URL)
+	end)
+	if okHttp and type(rawAudio) == "string" and #rawAudio >= 128 then
+		local okWrite = pcall(writefile, INTRO_AUDIO_CACHE, rawAudio)
+		if okWrite then
+			local okAsset, assetId = pcall(getAsset, INTRO_AUDIO_CACHE)
+			if okAsset and type(assetId) == "string" and assetId ~= "" then
+				introAudioAssetReady = assetId
+			end
+		end
+	end
+	introAudioLoadDone = true
+end)
+
+table.insert(CleanupCallbacks, function()
+	if activeIntroSound then
+		pcall(function()
+			activeIntroSound:Stop()
+			activeIntroSound:Destroy()
+		end)
+		activeIntroSound = nil
+	end
+end)
+
 local ToastContainer = make("Frame", {
 	Name = "ToastContainer",
-	Size = UDim2.new(0, 270, 1, -24),
+	Size = UDim2.new(0, 276, 1, -24),
 	Position = UDim2.new(1, -16, 1, -16),
 	AnchorPoint = Vector2.new(1, 1),
 	BackgroundTransparency = 1,
@@ -463,7 +585,7 @@ local function notify(title, message, accentColor)
 	local accent = accentColor or Theme.Cyan
 
 	local toast = make("Frame", {
-		Size = UDim2.fromOffset(265, 58),
+		Size = UDim2.fromOffset(272, 60),
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 		BackgroundTransparency = 0.04,
 		LayoutOrder = toastOrder,
@@ -472,8 +594,8 @@ local function notify(title, message, accentColor)
 	}, ToastContainer)
 	corner(toast, 10)
 	addSurfaceGradient(toast, Theme.BgPanelTop, Theme.BgPanelBot, 90)
-	stroke(toast, accent, 1.3, 0.2)
-	addTopSheen(toast, 63, 0.8)
+	stroke(toast, accent, 1.3, 0.16)
+	addTopSheen(toast, 63, 0.78)
 
 	local bar = make("Frame", {
 		Size = UDim2.new(0, 3, 1, -16),
@@ -490,7 +612,7 @@ local function notify(title, message, accentColor)
 		BackgroundTransparency = 1,
 		Text = title,
 		Font = Enum.Font.GothamBold,
-		TextSize = 12,
+		TextSize = 13,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextColor3 = Theme.Text,
 		TextTruncate = Enum.TextTruncate.AtEnd,
@@ -499,10 +621,10 @@ local function notify(title, message, accentColor)
 
 	make("TextLabel", {
 		Size = UDim2.new(1, -28, 0, 20),
-		Position = UDim2.new(0, 18, 0, 29),
+		Position = UDim2.new(0, 18, 0, 30),
 		BackgroundTransparency = 1,
 		Text = message,
-		Font = Enum.Font.Gotham,
+		Font = Enum.Font.GothamMedium,
 		TextSize = 11,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextColor3 = Theme.SubText,
@@ -510,15 +632,15 @@ local function notify(title, message, accentColor)
 		ZIndex = 62,
 	}, toast)
 
-	local scale = make("UIScale", { Scale = 0.85 }, toast)
-	playTween(scale, 0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out, { Scale = 1 })
+	local scale = make("UIScale", { Scale = 0.82 }, toast)
+	playTween(scale, 0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out, { Scale = 1 })
 
-	task.delay(2.4, function()
+	task.delay(2.5, function()
 		if toast and toast.Parent then
-			local tw = playTween(toast, 0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In, {
+			local tw = playTween(toast, 0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In, {
 				BackgroundTransparency = 1,
 			})
-			playTween(scale, 0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In, { Scale = 0.85 })
+			playTween(scale, 0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In, { Scale = 0.85 })
 			if tw then
 				tw.Completed:Wait()
 			end
@@ -529,7 +651,7 @@ local function notify(title, message, accentColor)
 	end)
 end
 
--- Square full-logo toggle button (no E-404 text)
+-- Square full-logo toggle button with neon halo & reactive effects
 local ToggleButton = make("TextButton", {
 	Name = "ToggleButton",
 	Size = UDim2.fromOffset(56, 56),
@@ -538,12 +660,24 @@ local ToggleButton = make("TextButton", {
 	Text = "",
 	AutoButtonColor = false,
 	Visible = false,
+	ClipsDescendants = false,
 	ZIndex = 40,
 }, ScreenGui)
 corner(ToggleButton, 14)
-addSurfaceGradient(ToggleButton, Color3.fromRGB(20, 29, 52), Color3.fromRGB(7, 10, 20), 135)
-addNeonBorder(ToggleButton, 2.4, 35)
-addTopSheen(ToggleButton, 44, 0.72)
+addSurfaceGradient(ToggleButton, Color3.fromRGB(24, 34, 62), Color3.fromRGB(7, 10, 20), 135)
+addNeonBorder(ToggleButton, 2.5, 35)
+addTopSheen(ToggleButton, 44, 0.68)
+
+local ToggleAura = make("Frame", {
+	Name = "ToggleAura",
+	Size = UDim2.new(1, 10, 1, 10),
+	Position = UDim2.fromScale(0.5, 0.5),
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	BackgroundTransparency = 1,
+	ZIndex = 39,
+}, ToggleButton)
+corner(ToggleAura, 17)
+local toggleAuraStroke = stroke(ToggleAura, Theme.Cyan, 1.8, 0.68)
 
 local ToggleInnerStage = make("Frame", {
 	Name = "ToggleInnerStage",
@@ -554,7 +688,24 @@ local ToggleInnerStage = make("Frame", {
 	ZIndex = 41,
 }, ToggleButton)
 corner(ToggleInnerStage, 11)
-stroke(ToggleInnerStage, Theme.Cyan, 1, 0.55)
+stroke(ToggleInnerStage, Theme.Cyan, 1.1, 0.45)
+
+local ToggleShimmer = make("Frame", {
+	Size = UDim2.new(0.55, 0, 1.6, 0),
+	Position = UDim2.new(-0.8, 0, -0.3, 0),
+	Rotation = 22,
+	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+	BackgroundTransparency = 0.86,
+	BorderSizePixel = 0,
+	ZIndex = 43,
+}, ToggleInnerStage)
+make("UIGradient", {
+	Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.5, 0),
+		NumberSequenceKeypoint.new(1, 1),
+	}),
+}, ToggleShimmer)
 
 local ToggleLogoImg = make("ImageLabel", {
 	Name = "ToggleLogoImg",
@@ -591,11 +742,12 @@ local MainFrame = make("Frame", {
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	BackgroundColor3 = Theme.BgDeep,
 	Active = true,
+	Visible = false,
 	ClipsDescendants = false,
 	ZIndex = 10,
 }, ScreenGui)
 corner(MainFrame, 15)
-addNeonBorder(MainFrame, 2.2, 20)
+addNeonBorder(MainFrame, 2.4, 20)
 
 local MainUIScale = make("UIScale", { Scale = 1 }, MainFrame)
 local targetBaseScale = 1
@@ -701,8 +853,8 @@ local TopBar = make("Frame", {
 }, MainFrame)
 corner(TopBar, 11)
 addSurfaceGradient(TopBar, Theme.BgPanelTop, Theme.BgPanelBot, 90)
-stroke(TopBar, Theme.BorderBright, 1, 0.28)
-addTopSheen(TopBar, 14, 0.76)
+stroke(TopBar, Theme.BorderBright, 1.1, 0.22)
+addTopSheen(TopBar, 14, 0.72)
 
 local TopGlow = make("Frame", {
 	Size = UDim2.new(0.45, 0, 0, 2),
@@ -729,7 +881,7 @@ local TopLogoFrame = make("Frame", {
 	ZIndex = 14,
 }, TopBar)
 corner(TopLogoFrame, 11)
-local topLogoStroke = stroke(TopLogoFrame, Color3.fromRGB(255, 255, 255), 1.5, 0.12)
+local topLogoStroke = stroke(TopLogoFrame, Color3.fromRGB(255, 255, 255), 1.6, 0.1)
 make("UIGradient", {
 	Color = ColorSequence.new({
 		ColorSequenceKeypoint.new(0, Theme.Cyan),
@@ -765,7 +917,7 @@ make("Frame", {
 	Size = UDim2.fromOffset(1, 28),
 	Position = UDim2.new(0, 64, 0.5, -14),
 	BackgroundColor3 = Theme.BorderBright,
-	BackgroundTransparency = 0.25,
+	BackgroundTransparency = 0.2,
 	BorderSizePixel = 0,
 	ZIndex = 14,
 }, TopBar)
@@ -776,7 +928,7 @@ make("TextLabel", {
 	BackgroundTransparency = 1,
 	Text = "E-404 Hub",
 	Font = Enum.Font.GothamBlack,
-	TextSize = 17,
+	TextSize = 18,
 	TextXAlignment = Enum.TextXAlignment.Left,
 	TextColor3 = Theme.Text,
 	ZIndex = 14,
@@ -803,15 +955,15 @@ local function makeWindowButton(symbol, topBg, botBg, hoverTopBg, fg, borderHove
 	}, WindowControls)
 	corner(host, 8)
 	local grad = addSurfaceGradient(host, topBg, botBg, 90)
-	local st = stroke(host, Theme.BorderBright, 1, 0.2)
-	addTopSheen(host, 15, 0.78)
+	local st = stroke(host, Theme.BorderBright, 1, 0.16)
+	addTopSheen(host, 15, 0.74)
 	local wScale = make("UIScale", { Scale = 1 }, host)
 
 	local btn = make("TextButton", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
 		Text = symbol,
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.GothamBlack,
 		TextSize = 13,
 		TextColor3 = fg,
 		AutoButtonColor = false,
@@ -824,26 +976,31 @@ local function makeWindowButton(symbol, topBg, botBg, hoverTopBg, fg, borderHove
 			ColorSequenceKeypoint.new(1, botBg),
 		})
 		playTween(st, 0.14, nil, nil, { Color = borderHover or fg, Transparency = 0 })
+		playTween(wScale, 0.14, nil, nil, { Scale = 1.05 })
 	end)
 	btn.MouseLeave:Connect(function()
 		grad.Color = ColorSequence.new({
 			ColorSequenceKeypoint.new(0, topBg),
 			ColorSequenceKeypoint.new(1, botBg),
 		})
-		playTween(st, 0.14, nil, nil, { Color = Theme.BorderBright, Transparency = 0.2 })
+		playTween(st, 0.14, nil, nil, { Color = Theme.BorderBright, Transparency = 0.16 })
+		playTween(wScale, 0.14, nil, nil, { Scale = 1 })
 	end)
 	btn.MouseButton1Down:Connect(function()
-		playTween(wScale, 0.08, nil, nil, { Scale = 0.92 })
+		playTween(wScale, 0.08, nil, nil, { Scale = 0.90 })
 	end)
 	btn.MouseButton1Up:Connect(function()
-		playTween(wScale, 0.12, Enum.EasingStyle.Back, nil, { Scale = 1 })
+		playTween(wScale, 0.12, Enum.EasingStyle.Back, nil, { Scale = 1.05 })
+	end)
+	btn.MouseButton1Click:Connect(function()
+		spawnRippleEffect(host, borderHover or fg, 15)
 	end)
 	return btn
 end
 
 local MinBtn = makeWindowButton("-", Theme.BgCardTop, Theme.BgCardBot, Theme.BgCardHover, Theme.Text, Theme.Cyan, 32)
 local LangBtn = makeWindowButton("EN", Theme.BgCardTop, Theme.BgCardBot, Theme.BgCardHover, Theme.Cyan, Theme.Cyan, 42)
-local CloseBtn = makeWindowButton("X", Color3.fromRGB(64, 18, 32), Color3.fromRGB(36, 10, 18), Color3.fromRGB(108, 24, 46), Theme.Red, Theme.Red, 32)
+local CloseBtn = makeWindowButton("X", Color3.fromRGB(68, 18, 34), Color3.fromRGB(36, 10, 18), Color3.fromRGB(116, 26, 50), Theme.Red, Theme.Red, 32)
 
 local Body = make("Frame", {
 	Name = "Body",
@@ -855,48 +1012,48 @@ local Body = make("Frame", {
 
 local Sidebar = make("Frame", {
 	Name = "Sidebar",
-	Size = UDim2.new(0, 152, 1, 0),
+	Size = UDim2.new(0, 154, 1, 0),
 	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 	ZIndex = 12,
 }, Body)
 corner(Sidebar, 11)
 addSurfaceGradient(Sidebar, Theme.BgPanelTop, Theme.BgPanelBot, 90)
-stroke(Sidebar, Theme.BorderBright, 1, 0.28)
-addTopSheen(Sidebar, 14, 0.82)
+stroke(Sidebar, Theme.BorderBright, 1.1, 0.22)
+addTopSheen(Sidebar, 14, 0.78)
 
 local TabButtonsHolder = make("Frame", {
-	Size = UDim2.new(1, -16, 1, -112),
-	Position = UDim2.new(0, 8, 0, 8),
+	Size = UDim2.new(1, -16, 1, -118),
+	Position = UDim2.new(0, 8, 0, 10),
 	BackgroundTransparency = 1,
 	ZIndex = 14,
 }, Sidebar)
 
 make("UIListLayout", {
 	SortOrder = Enum.SortOrder.LayoutOrder,
-	Padding = UDim.new(0, 6),
+	Padding = UDim.new(0, 8),
 }, TabButtonsHolder)
 
 local SidebarBrand = make("Frame", {
-	Size = UDim2.new(1, -16, 0, 92),
-	Position = UDim2.new(0, 8, 1, -100),
+	Size = UDim2.new(1, -16, 0, 96),
+	Position = UDim2.new(0, 8, 1, -104),
 	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 	ZIndex = 13,
 }, Sidebar)
 corner(SidebarBrand, 10)
 addSurfaceGradient(SidebarBrand, Theme.BgCardTop, Theme.BgInput, 90)
-stroke(SidebarBrand, Theme.BorderBright, 1, 0.22)
-addTopSheen(SidebarBrand, 15, 0.8)
+stroke(SidebarBrand, Theme.BorderBright, 1.1, 0.18)
+addTopSheen(SidebarBrand, 15, 0.76)
 
 local SidebarLogoFrame = make("Frame", {
 	Name = "SidebarLogoFrame",
 	Size = UDim2.fromOffset(56, 56),
-	Position = UDim2.new(0.5, -28, 0, 8),
+	Position = UDim2.new(0.5, -28, 0, 9),
 	BackgroundColor3 = Theme.BgInput,
 	ClipsDescendants = true,
 	ZIndex = 14,
 }, SidebarBrand)
 corner(SidebarLogoFrame, 12)
-local sideLogoStroke = stroke(SidebarLogoFrame, Color3.fromRGB(255, 255, 255), 1.4, 0.15)
+local sideLogoStroke = stroke(SidebarLogoFrame, Color3.fromRGB(255, 255, 255), 1.5, 0.1)
 make("UIGradient", {
 	Color = ColorSequence.new({
 		ColorSequenceKeypoint.new(0, Theme.Cyan),
@@ -930,29 +1087,29 @@ local SidebarLogoFallback = make("TextLabel", {
 
 make("TextLabel", {
 	Size = UDim2.new(1, -8, 0, 18),
-	Position = UDim2.new(0, 4, 1, -23),
+	Position = UDim2.new(0, 4, 1, -24),
 	BackgroundTransparency = 1,
 	Text = "E-404 Hub",
 	Font = Enum.Font.GothamBlack,
-	TextSize = 12,
+	TextSize = 13,
 	TextColor3 = Theme.Cyan,
 	ZIndex = 14,
 }, SidebarBrand)
 
 local CenterPanel = make("Frame", {
 	Name = "CenterPanel",
-	Size = UDim2.new(1, -396, 1, 0),
-	Position = UDim2.new(0, 160, 0, 0),
+	Size = UDim2.new(1, -400, 1, 0),
+	Position = UDim2.new(0, 162, 0, 0),
 	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 	ZIndex = 12,
 }, Body)
 corner(CenterPanel, 11)
 addSurfaceGradient(CenterPanel, Theme.BgPanelTop, Theme.BgPanelBot, 90)
-stroke(CenterPanel, Theme.BorderBright, 1, 0.28)
-addTopSheen(CenterPanel, 14, 0.82)
+stroke(CenterPanel, Theme.BorderBright, 1.1, 0.22)
+addTopSheen(CenterPanel, 14, 0.78)
 
 local CenterTop = make("Frame", {
-	Size = UDim2.new(1, 0, 0, 40),
+	Size = UDim2.new(1, 0, 0, 42),
 	BackgroundTransparency = 1,
 	ZIndex = 13,
 }, CenterPanel)
@@ -962,8 +1119,8 @@ local CenterTitleLabel = make("TextLabel", {
 	Position = UDim2.new(0, 14, 0, 0),
 	BackgroundTransparency = 1,
 	Text = tr("CenterTitle"),
-	Font = Enum.Font.GothamBold,
-	TextSize = 14,
+	Font = Enum.Font.GothamBlack,
+	TextSize = 15,
 	TextXAlignment = Enum.TextXAlignment.Left,
 	TextColor3 = Theme.Text,
 	TextTruncate = Enum.TextTruncate.AtEnd,
@@ -976,7 +1133,7 @@ local CenterSubBadge = make("TextLabel", {
 	BackgroundTransparency = 1,
 	Text = tr("TabHome"),
 	Font = Enum.Font.GothamBold,
-	TextSize = 11,
+	TextSize = 12,
 	TextXAlignment = Enum.TextXAlignment.Right,
 	TextColor3 = Theme.Cyan,
 	ZIndex = 14,
@@ -984,16 +1141,16 @@ local CenterSubBadge = make("TextLabel", {
 
 make("Frame", {
 	Size = UDim2.new(1, -20, 0, 1),
-	Position = UDim2.new(0, 10, 0, 40),
+	Position = UDim2.new(0, 10, 0, 42),
 	BackgroundColor3 = Theme.BorderBright,
-	BackgroundTransparency = 0.35,
+	BackgroundTransparency = 0.25,
 	BorderSizePixel = 0,
 	ZIndex = 13,
 }, CenterPanel)
 
 local PagesHolder = make("Frame", {
-	Size = UDim2.new(1, -8, 1, -48),
-	Position = UDim2.new(0, 4, 0, 44),
+	Size = UDim2.new(1, -8, 1, -50),
+	Position = UDim2.new(0, 4, 0, 46),
 	BackgroundTransparency = 1,
 	ClipsDescendants = true,
 	ZIndex = 13,
@@ -1001,23 +1158,23 @@ local PagesHolder = make("Frame", {
 
 local RightPanel = make("Frame", {
 	Name = "RightPanel",
-	Size = UDim2.new(0, 228, 1, 0),
-	Position = UDim2.new(1, -228, 0, 0),
+	Size = UDim2.new(0, 230, 1, 0),
+	Position = UDim2.new(1, -230, 0, 0),
 	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 	ZIndex = 12,
 }, Body)
 corner(RightPanel, 11)
 addSurfaceGradient(RightPanel, Theme.BgPanelTop, Theme.BgPanelBot, 90)
-stroke(RightPanel, Theme.BorderBright, 1, 0.28)
-addTopSheen(RightPanel, 14, 0.82)
+stroke(RightPanel, Theme.BorderBright, 1.1, 0.22)
+addTopSheen(RightPanel, 14, 0.78)
 
 local CommandHeaderLabel = make("TextLabel", {
-	Size = UDim2.new(1, -20, 0, 40),
+	Size = UDim2.new(1, -20, 0, 42),
 	Position = UDim2.new(0, 12, 0, 0),
 	BackgroundTransparency = 1,
 	Text = tr("CommandTitle"),
-	Font = Enum.Font.GothamBold,
-	TextSize = 14,
+	Font = Enum.Font.GothamBlack,
+	TextSize = 15,
 	TextXAlignment = Enum.TextXAlignment.Left,
 	TextColor3 = Theme.Text,
 	ZIndex = 13,
@@ -1025,22 +1182,22 @@ local CommandHeaderLabel = make("TextLabel", {
 
 make("Frame", {
 	Size = UDim2.new(1, -20, 0, 1),
-	Position = UDim2.new(0, 10, 0, 40),
+	Position = UDim2.new(0, 10, 0, 42),
 	BackgroundColor3 = Theme.BorderBright,
-	BackgroundTransparency = 0.35,
+	BackgroundTransparency = 0.25,
 	BorderSizePixel = 0,
 	ZIndex = 13,
 }, RightPanel)
 
 local EditorContainer = make("Frame", {
-	Size = UDim2.new(1, -20, 1, -178),
-	Position = UDim2.new(0, 10, 0, 48),
+	Size = UDim2.new(1, -20, 1, -184),
+	Position = UDim2.new(0, 10, 0, 50),
 	BackgroundColor3 = Theme.BgInput,
 	ClipsDescendants = true,
 	ZIndex = 13,
 }, RightPanel)
 corner(EditorContainer, 9)
-local EditorStroke = stroke(EditorContainer, Theme.BorderBright, 1, 0.25)
+local EditorStroke = stroke(EditorContainer, Theme.BorderBright, 1.1, 0.2)
 
 local EditorScroll = make("ScrollingFrame", {
 	Size = UDim2.new(1, -10, 1, -10),
@@ -1063,7 +1220,7 @@ local CodeInput = make("TextBox", {
 	PlaceholderColor3 = Theme.SubText,
 	Text = "",
 	Font = Enum.Font.Code,
-	TextSize = 12,
+	TextSize = 13,
 	TextColor3 = Theme.Text,
 	TextXAlignment = Enum.TextXAlignment.Left,
 	TextYAlignment = Enum.TextYAlignment.Top,
@@ -1091,19 +1248,19 @@ CodeInput.Focused:Connect(function()
 end)
 
 CodeInput.FocusLost:Connect(function()
-	playTween(EditorStroke, 0.15, nil, nil, { Color = Theme.BorderBright, Transparency = 0.25 })
+	playTween(EditorStroke, 0.15, nil, nil, { Color = Theme.BorderBright, Transparency = 0.2 })
 end)
 
 local ExecuteHost = make("Frame", {
-	Size = UDim2.new(1, -20, 0, 38),
-	Position = UDim2.new(0, 10, 1, -122),
+	Size = UDim2.new(1, -20, 0, 40),
+	Position = UDim2.new(0, 10, 1, -126),
 	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 	ZIndex = 14,
 }, RightPanel)
 corner(ExecuteHost, 9)
-local execStroke = stroke(ExecuteHost, Theme.Cyan, 1.2, 0.18)
-addButtonGradient(ExecuteHost, Color3.fromRGB(0, 186, 255), Color3.fromRGB(26, 82, 232))
-addTopSheen(ExecuteHost, 15, 0.55)
+local execStroke = stroke(ExecuteHost, Theme.Cyan, 1.3, 0.12)
+addButtonGradient(ExecuteHost, Color3.fromRGB(0, 194, 255), Color3.fromRGB(26, 86, 238))
+addTopSheen(ExecuteHost, 15, 0.5)
 local execScale = make("UIScale", { Scale = 1 }, ExecuteHost)
 
 local ExecuteBtn = make("TextButton", {
@@ -1111,7 +1268,7 @@ local ExecuteBtn = make("TextButton", {
 	BackgroundTransparency = 1,
 	Text = tr("Execute"),
 	Font = Enum.Font.GothamBlack,
-	TextSize = 13,
+	TextSize = 14,
 	TextColor3 = Theme.Text,
 	AutoButtonColor = false,
 	ZIndex = 16,
@@ -1119,29 +1276,29 @@ local ExecuteBtn = make("TextButton", {
 
 ExecuteBtn.MouseEnter:Connect(function()
 	playTween(execStroke, 0.14, nil, nil, { Transparency = 0 })
-	playTween(execScale, 0.14, nil, nil, { Scale = 1.02 })
+	playTween(execScale, 0.14, nil, nil, { Scale = 1.03 })
 end)
 ExecuteBtn.MouseLeave:Connect(function()
-	playTween(execStroke, 0.14, nil, nil, { Transparency = 0.18 })
+	playTween(execStroke, 0.14, nil, nil, { Transparency = 0.12 })
 	playTween(execScale, 0.14, nil, nil, { Scale = 1 })
 end)
 ExecuteBtn.MouseButton1Down:Connect(function()
-	playTween(execScale, 0.08, nil, nil, { Scale = 0.95 })
+	playTween(execScale, 0.08, nil, nil, { Scale = 0.94 })
 end)
 ExecuteBtn.MouseButton1Up:Connect(function()
-	playTween(execScale, 0.12, Enum.EasingStyle.Back, nil, { Scale = 1.02 })
+	playTween(execScale, 0.14, Enum.EasingStyle.Back, nil, { Scale = 1.03 })
 end)
 
 local ClearHost = make("Frame", {
-	Size = UDim2.new(1, -20, 0, 30),
-	Position = UDim2.new(0, 10, 1, -78),
+	Size = UDim2.new(1, -20, 0, 32),
+	Position = UDim2.new(0, 10, 1, -80),
 	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 	ZIndex = 14,
 }, RightPanel)
 corner(ClearHost, 8)
 local clearGrad = addSurfaceGradient(ClearHost, Theme.BgCardTop, Theme.BgCardBot, 90)
-local clearStroke = stroke(ClearHost, Theme.BorderBright, 1, 0.25)
-addTopSheen(ClearHost, 15, 0.78)
+local clearStroke = stroke(ClearHost, Theme.BorderBright, 1, 0.2)
+addTopSheen(ClearHost, 15, 0.74)
 local clearScale = make("UIScale", { Scale = 1 }, ClearHost)
 
 local ClearBtn = make("TextButton", {
@@ -1161,19 +1318,21 @@ ClearBtn.MouseEnter:Connect(function()
 		ColorSequenceKeypoint.new(1, Theme.BgCardBot),
 	})
 	playTween(clearStroke, 0.14, nil, nil, { Color = Theme.SubText, Transparency = 0 })
+	playTween(clearScale, 0.14, nil, nil, { Scale = 1.02 })
 end)
 ClearBtn.MouseLeave:Connect(function()
 	clearGrad.Color = ColorSequence.new({
 		ColorSequenceKeypoint.new(0, Theme.BgCardTop),
 		ColorSequenceKeypoint.new(1, Theme.BgCardBot),
 	})
-	playTween(clearStroke, 0.14, nil, nil, { Color = Theme.BorderBright, Transparency = 0.25 })
+	playTween(clearStroke, 0.14, nil, nil, { Color = Theme.BorderBright, Transparency = 0.2 })
+	playTween(clearScale, 0.14, nil, nil, { Scale = 1 })
 end)
 ClearBtn.MouseButton1Down:Connect(function()
-	playTween(clearScale, 0.08, nil, nil, { Scale = 0.96 })
+	playTween(clearScale, 0.08, nil, nil, { Scale = 0.95 })
 end)
 ClearBtn.MouseButton1Up:Connect(function()
-	playTween(clearScale, 0.12, Enum.EasingStyle.Back, nil, { Scale = 1 })
+	playTween(clearScale, 0.14, Enum.EasingStyle.Back, nil, { Scale = 1.02 })
 end)
 
 local StatusBox = make("Frame", {
@@ -1183,7 +1342,7 @@ local StatusBox = make("Frame", {
 	ZIndex = 13,
 }, RightPanel)
 corner(StatusBox, 8)
-stroke(StatusBox, Theme.BorderBright, 1, 0.3)
+stroke(StatusBox, Theme.BorderBright, 1, 0.24)
 
 local StatusDot = make("Frame", {
 	Size = UDim2.fromOffset(8, 8),
@@ -1201,7 +1360,7 @@ local StatusLabel = make("TextLabel", {
 	Position = UDim2.new(0, 24, 0, 0),
 	BackgroundTransparency = 1,
 	Text = "Status : " .. tr("StatusReady"),
-	Font = Enum.Font.GothamMedium,
+	Font = Enum.Font.GothamBold,
 	TextSize = 11,
 	TextXAlignment = Enum.TextXAlignment.Left,
 	TextColor3 = Theme.Green,
@@ -1235,6 +1394,7 @@ local function setStatusRaw(message, color)
 	StatusDot.BackgroundColor3 = c
 end
 
+-- Balanced Footer without unused social buttons
 local Footer = make("Frame", {
 	Name = "Footer",
 	Size = UDim2.new(1, -14, 0, 34),
@@ -1245,30 +1405,31 @@ local Footer = make("Frame", {
 }, MainFrame)
 corner(Footer, 10)
 addSurfaceGradient(Footer, Theme.BgPanelTop, Theme.BgPanelBot, 90)
-stroke(Footer, Theme.BorderBright, 1, 0.28)
-addTopSheen(Footer, 14, 0.84)
+stroke(Footer, Theme.BorderBright, 1.1, 0.22)
+addTopSheen(Footer, 14, 0.8)
 
 make("TextLabel", {
-	Size = UDim2.new(0.28, 0, 1, 0),
-	Position = UDim2.new(0, 12, 0, 0),
+	Size = UDim2.new(0, 120, 1, 0),
+	Position = UDim2.new(0, 14, 0, 0),
 	BackgroundTransparency = 1,
 	Text = "E-404 Hub",
-	Font = Enum.Font.GothamBold,
-	TextSize = 11,
+	Font = Enum.Font.GothamBlack,
+	TextSize = 12,
 	TextXAlignment = Enum.TextXAlignment.Left,
 	TextColor3 = Theme.Cyan,
 	ZIndex = 13,
 }, Footer)
 
 local MottoContainer = make("Frame", {
-	Size = UDim2.new(0.42, 0, 1, 0),
-	Position = UDim2.new(0.29, 0, 0, 0),
+	Size = UDim2.new(0.56, 0, 1, 0),
+	Position = UDim2.new(0.5, 0, 0, 0),
+	AnchorPoint = Vector2.new(0.5, 0),
 	BackgroundTransparency = 1,
 	ZIndex = 13,
 }, Footer)
 
 make("Frame", {
-	Size = UDim2.new(0.20, 0, 0, 1),
+	Size = UDim2.new(0.24, 0, 0, 1),
 	Position = UDim2.new(0.02, 0, 0.5, 0),
 	BackgroundColor3 = Theme.BorderBright,
 	BorderSizePixel = 0,
@@ -1276,90 +1437,23 @@ make("Frame", {
 }, MottoContainer)
 
 make("TextLabel", {
-	Size = UDim2.new(0.56, 0, 1, 0),
-	Position = UDim2.new(0.22, 0, 0, 0),
+	Size = UDim2.new(0.48, 0, 1, 0),
+	Position = UDim2.new(0.26, 0, 0, 0),
 	BackgroundTransparency = 1,
 	Text = "Make Your Own Way",
-	Font = Enum.Font.GothamMedium,
-	TextSize = 11,
+	Font = Enum.Font.GothamBold,
+	TextSize = 12,
 	TextColor3 = Theme.SubText,
 	ZIndex = 13,
 }, MottoContainer)
 
 make("Frame", {
-	Size = UDim2.new(0.20, 0, 0, 1),
-	Position = UDim2.new(0.78, 0, 0.5, 0),
+	Size = UDim2.new(0.24, 0, 0, 1),
+	Position = UDim2.new(0.74, 0, 0.5, 0),
 	BackgroundColor3 = Theme.BorderBright,
 	BorderSizePixel = 0,
 	ZIndex = 13,
 }, MottoContainer)
-
-local SocialHolder = make("Frame", {
-	Size = UDim2.fromOffset(112, 24),
-	Position = UDim2.new(1, -120, 0.5, -12),
-	BackgroundTransparency = 1,
-	ZIndex = 13,
-}, Footer)
-
-make("UIListLayout", {
-	FillDirection = Enum.FillDirection.Horizontal,
-	HorizontalAlignment = Enum.HorizontalAlignment.Right,
-	Padding = UDim.new(0, 6),
-}, SocialHolder)
-
-local function addSocialButton(labelText, fullName)
-	local host = make("Frame", {
-		Size = UDim2.fromOffset(30, 22),
-		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-		ZIndex = 14,
-	}, SocialHolder)
-	corner(host, 6)
-	local grad = addSurfaceGradient(host, Theme.BgCardTop, Theme.BgCardBot, 90)
-	local st = stroke(host, Theme.BorderBright, 1, 0.25)
-	local bScale = make("UIScale", { Scale = 1 }, host)
-
-	local b = make("TextButton", {
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		Text = labelText,
-		Font = Enum.Font.GothamBold,
-		TextSize = 10,
-		TextColor3 = Theme.SubText,
-		AutoButtonColor = false,
-		ZIndex = 16,
-	}, host)
-
-	b.MouseEnter:Connect(function()
-		grad.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Theme.BgCardHover),
-			ColorSequenceKeypoint.new(1, Theme.BgCardBot),
-		})
-		playTween(b, 0.14, nil, nil, { TextColor3 = Theme.Cyan })
-		playTween(st, 0.14, nil, nil, { Color = Theme.Cyan, Transparency = 0 })
-	end)
-	b.MouseLeave:Connect(function()
-		grad.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Theme.BgCardTop),
-			ColorSequenceKeypoint.new(1, Theme.BgCardBot),
-		})
-		playTween(b, 0.14, nil, nil, { TextColor3 = Theme.SubText })
-		playTween(st, 0.14, nil, nil, { Color = Theme.BorderBright, Transparency = 0.25 })
-	end)
-	b.MouseButton1Down:Connect(function()
-		playTween(bScale, 0.08, nil, nil, { Scale = 0.92 })
-	end)
-	b.MouseButton1Up:Connect(function()
-		playTween(bScale, 0.12, Enum.EasingStyle.Back, nil, { Scale = 1 })
-	end)
-	b.MouseButton1Click:Connect(function()
-		HubCallbacks.OnSocialAction(fullName)
-		notify("E-404 Hub", fullName .. " link button clicked", Theme.Cyan)
-	end)
-end
-
-addSocialButton("DC", "Discord")
-addSocialButton("YT", "YouTube")
-addSocialButton("RB", "Roblox")
 
 local Tabs = {}
 local TabOrder = 0
@@ -1374,7 +1468,7 @@ local function createPage(name)
 		ClipsDescendants = true,
 		ScrollBarThickness = 4,
 		ScrollBarImageColor3 = Theme.Cyan,
-		ScrollBarImageTransparency = 0.25,
+		ScrollBarImageTransparency = 0.2,
 		ScrollingDirection = Enum.ScrollingDirection.Y,
 		AutomaticCanvasSize = Enum.AutomaticSize.None,
 		CanvasSize = UDim2.new(0, 0, 0, 0),
@@ -1386,6 +1480,7 @@ local function createPage(name)
 		Padding = UDim.new(0, 8),
 	}, page)
 	local pagePad = padding(page, 8, 24, 6, 10)
+	local pageScale = make("UIScale", { Scale = 1 }, page)
 
 	local function syncPageCanvas()
 		local scale = math.max(MainUIScale.Scale, 0.1)
@@ -1416,7 +1511,7 @@ local function createPage(name)
 	end)
 	syncPageCanvas()
 
-	return page, syncPageCanvas
+	return page, syncPageCanvas, pageScale
 end
 
 local function selectTab(name)
@@ -1437,12 +1532,22 @@ local function selectTab(name)
 			if data.SyncCanvas then
 				task.defer(data.SyncCanvas)
 			end
+			if Config.Animations and data.PageScale then
+				data.PageScale.Scale = 0.97
+				playTween(data.PageScale, 0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out, { Scale = 1 })
+			end
 			data.Grad.Color = ColorSequence.new({
-				ColorSequenceKeypoint.new(0, Color3.fromRGB(16, 132, 255)),
-				ColorSequenceKeypoint.new(1, Color3.fromRGB(24, 72, 214)),
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(16, 138, 255)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(24, 74, 218)),
 			})
 			data.Indicator.Visible = true
-			playTween(data.Stroke, 0.18, nil, nil, { Color = Theme.Cyan, Transparency = 0.05 })
+			data.Indicator.Size = UDim2.new(0, 4, 0, 8)
+			data.Indicator.Position = UDim2.new(0, 5, 0.5, -4)
+			playTween(data.Indicator, 0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {
+				Size = UDim2.new(0, 4, 0, 24),
+				Position = UDim2.new(0, 5, 0.5, -12),
+			})
+			playTween(data.Stroke, 0.18, nil, nil, { Color = Theme.Cyan, Transparency = 0 })
 			playTween(data.Label, 0.18, nil, nil, { TextColor3 = Theme.Text })
 		else
 			data.Page.Visible = false
@@ -1451,7 +1556,7 @@ local function selectTab(name)
 				ColorSequenceKeypoint.new(1, Theme.BgCardBot),
 			})
 			data.Indicator.Visible = false
-			playTween(data.Stroke, 0.18, nil, nil, { Color = Theme.BorderBright, Transparency = 0.35 })
+			playTween(data.Stroke, 0.18, nil, nil, { Color = Theme.BorderBright, Transparency = 0.28 })
 			playTween(data.Label, 0.18, nil, nil, { TextColor3 = Theme.SubText })
 		end
 	end
@@ -1461,40 +1566,47 @@ local function addTab(name, icon, labelKey)
 	TabOrder = TabOrder + 1
 	local orderIndex = TabOrder
 
-	local btn = make("TextButton", {
-		Size = UDim2.new(1, 0, 0, 38),
+	local host = make("Frame", {
+		Size = UDim2.new(1, 0, 0, 46),
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-		Text = "",
-		AutoButtonColor = false,
 		LayoutOrder = orderIndex,
 		ZIndex = 15,
 	}, TabButtonsHolder)
-	corner(btn, 9)
-	local grad = addSurfaceGradient(btn, Theme.BgCardTop, Theme.BgCardBot, 15)
-	local st = stroke(btn, Theme.BorderBright, 1, 0.35)
-	addTopSheen(btn, 16, 0.84)
+	corner(host, 9)
+	local grad = addSurfaceGradient(host, Theme.BgCardTop, Theme.BgCardBot, 15)
+	local st = stroke(host, Theme.BorderBright, 1, 0.28)
+	addTopSheen(host, 16, 0.8)
+	local tabScale = make("UIScale", { Scale = 1 }, host)
 
 	local indicator = make("Frame", {
-		Size = UDim2.new(0, 3, 0, 20),
-		Position = UDim2.new(0, 4, 0.5, -10),
+		Size = UDim2.new(0, 4, 0, 24),
+		Position = UDim2.new(0, 5, 0.5, -12),
 		BackgroundColor3 = Theme.Cyan,
 		BorderSizePixel = 0,
 		Visible = false,
 		ZIndex = 17,
-	}, btn)
+	}, host)
 	corner(indicator, 2)
 
 	local lbl = make("TextLabel", {
 		Size = UDim2.new(1, -24, 1, 0),
-		Position = UDim2.new(0, 14, 0, 0),
+		Position = UDim2.new(0, 15, 0, 0),
 		BackgroundTransparency = 1,
 		Text = icon .. "   " .. tr(labelKey),
 		Font = Enum.Font.GothamBold,
-		TextSize = 13,
+		TextSize = 14,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextColor3 = Theme.SubText,
 		ZIndex = 16,
-	}, btn)
+	}, host)
+
+	local btn = make("TextButton", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Text = "",
+		AutoButtonColor = false,
+		ZIndex = 18,
+	}, host)
 
 	onLocale(function()
 		lbl.Text = icon .. "   " .. tr(labelKey)
@@ -1503,8 +1615,9 @@ local function addTab(name, icon, labelKey)
 		end
 	end)
 
-	local page, syncCanvas = createPage(name)
+	local page, syncCanvas, pageScale = createPage(name)
 	Tabs[name] = {
+		Host = host,
 		Button = btn,
 		Grad = grad,
 		Stroke = st,
@@ -1513,6 +1626,7 @@ local function addTab(name, icon, labelKey)
 		LabelKey = labelKey,
 		Page = page,
 		SyncCanvas = syncCanvas,
+		PageScale = pageScale,
 		Order = orderIndex,
 	}
 
@@ -1523,6 +1637,7 @@ local function addTab(name, icon, labelKey)
 				ColorSequenceKeypoint.new(1, Theme.BgCardBot),
 			})
 			playTween(lbl, 0.14, nil, nil, { TextColor3 = Theme.Text })
+			playTween(tabScale, 0.14, nil, nil, { Scale = 1.02 })
 		end
 	end)
 
@@ -1533,10 +1648,18 @@ local function addTab(name, icon, labelKey)
 				ColorSequenceKeypoint.new(1, Theme.BgCardBot),
 			})
 			playTween(lbl, 0.14, nil, nil, { TextColor3 = Theme.SubText })
+			playTween(tabScale, 0.14, nil, nil, { Scale = 1 })
 		end
 	end)
 
+	btn.MouseButton1Down:Connect(function()
+		playTween(tabScale, 0.08, nil, nil, { Scale = 0.96 })
+	end)
+	btn.MouseButton1Up:Connect(function()
+		playTween(tabScale, 0.14, Enum.EasingStyle.Back, nil, { Scale = 1 })
+	end)
 	btn.MouseButton1Click:Connect(function()
+		spawnRippleEffect(host, Theme.Cyan, 16)
 		selectTab(name)
 	end)
 
@@ -1547,28 +1670,27 @@ local cardOrder = 0
 local function addCharacterProfileCard(parent)
 	cardOrder = cardOrder + 1
 	local card = make("Frame", {
-		Size = UDim2.new(1, 0, 0, 192),
+		Size = UDim2.new(1, 0, 0, 196),
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 		LayoutOrder = cardOrder,
 		ZIndex = 15,
 	}, parent)
 	corner(card, 11)
 	addSurfaceGradient(card, Theme.BgCardTop, Theme.BgCardBot, 135)
-	stroke(card, Theme.BorderBright, 1.1, 0.18)
-	addTopSheen(card, 17, 0.78)
+	stroke(card, Theme.BorderBright, 1.2, 0.14)
+	addTopSheen(card, 17, 0.72)
 
-	-- Large vertical portrait scanner viewport
 	local charBox = make("Frame", {
 		Name = "CharacterPortrait",
-		Size = UDim2.fromOffset(122, 172),
-		Position = UDim2.new(0, 10, 0.5, -86),
+		Size = UDim2.fromOffset(124, 176),
+		Position = UDim2.new(0, 10, 0.5, -88),
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 		ClipsDescendants = true,
 		ZIndex = 16,
 	}, card)
 	corner(charBox, 10)
 	addSurfaceGradient(charBox, Color3.fromRGB(14, 24, 46), Color3.fromRGB(5, 8, 16), 90)
-	local charStroke = stroke(charBox, Color3.fromRGB(255, 255, 255), 1.4, 0.15)
+	local charStroke = stroke(charBox, Color3.fromRGB(255, 255, 255), 1.5, 0.12)
 	make("UIGradient", {
 		Color = ColorSequence.new({
 			ColorSequenceKeypoint.new(0, Theme.Cyan),
@@ -1578,23 +1700,22 @@ local function addCharacterProfileCard(parent)
 		Rotation = 45,
 	}, charStroke)
 
-	-- Corner reticle ticks inside portrait frame
 	local function addScanCorner(xScale, xOff, yScale, yOff, ax, ay)
 		make("Frame", {
-			Size = UDim2.fromOffset(9, 2),
+			Size = UDim2.fromOffset(10, 2),
 			Position = UDim2.new(xScale, xOff, yScale, yOff),
 			AnchorPoint = Vector2.new(ax, ay),
 			BackgroundColor3 = Theme.Cyan,
-			BackgroundTransparency = 0.2,
+			BackgroundTransparency = 0.15,
 			BorderSizePixel = 0,
 			ZIndex = 20,
 		}, charBox)
 		make("Frame", {
-			Size = UDim2.fromOffset(2, 9),
+			Size = UDim2.fromOffset(2, 10),
 			Position = UDim2.new(xScale, xOff, yScale, yOff),
 			AnchorPoint = Vector2.new(ax, ay),
 			BackgroundColor3 = Theme.Cyan,
-			BackgroundTransparency = 0.2,
+			BackgroundTransparency = 0.15,
 			BorderSizePixel = 0,
 			ZIndex = 20,
 		}, charBox)
@@ -1615,7 +1736,7 @@ local function addCharacterProfileCard(parent)
 	local viewport = make("ViewportFrame", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
-		Ambient = Color3.fromRGB(215, 224, 244),
+		Ambient = Color3.fromRGB(220, 228, 246),
 		LightColor = Color3.fromRGB(255, 255, 255),
 		LightDirection = Vector3.new(-1, -1.2, -1),
 		ZIndex = 18,
@@ -1631,7 +1752,7 @@ local function addCharacterProfileCard(parent)
 		Size = UDim2.new(1, -14, 0, 2),
 		Position = UDim2.new(0, 7, 0.15, 0),
 		BackgroundColor3 = Theme.Cyan,
-		BackgroundTransparency = 0.25,
+		BackgroundTransparency = 0.2,
 		BorderSizePixel = 0,
 		ZIndex = 19,
 	}, charBox)
@@ -1645,14 +1766,14 @@ local function addCharacterProfileCard(parent)
 	}, scanLine)
 
 	local liveBadge = make("Frame", {
-		Size = UDim2.fromOffset(72, 18),
+		Size = UDim2.fromOffset(74, 18),
 		Position = UDim2.new(0, 8, 1, -24),
 		BackgroundColor3 = Theme.BgInput,
-		BackgroundTransparency = 0.2,
+		BackgroundTransparency = 0.15,
 		ZIndex = 20,
 	}, charBox)
 	corner(liveBadge, 5)
-	stroke(liveBadge, Theme.Cyan, 1, 0.45)
+	stroke(liveBadge, Theme.Cyan, 1, 0.4)
 
 	local liveDot = make("Frame", {
 		Size = UDim2.fromOffset(6, 6),
@@ -1862,7 +1983,6 @@ local function addCharacterProfileCard(parent)
 		scheduleRebuild(char)
 	end))
 
-	-- Continuous appearance & equipment watcher
 	task.spawn(function()
 		while not isDestroyed and ScreenGui.Parent do
 			task.wait(0.6)
@@ -1894,7 +2014,7 @@ local function addCharacterProfileCard(parent)
 		scanClock = scanClock + dt
 		local scanNorm = 0.5 - 0.38 * math.cos(scanClock * 1.9)
 		scanLine.Position = UDim2.new(0, 7, scanNorm, 0)
-		liveDot.BackgroundTransparency = 0.15 + 0.35 * (0.5 + 0.5 * math.sin(scanClock * 4.5))
+		liveDot.BackgroundTransparency = 0.12 + 0.38 * (0.5 + 0.5 * math.sin(scanClock * 4.5))
 
 		local realChar = LocalPlayer.Character
 		if realChar and realChar.Parent and realChar == activeChar then
@@ -1958,8 +2078,8 @@ local function addCharacterProfileCard(parent)
 	end))
 
 	local infoHolder = make("Frame", {
-		Size = UDim2.new(1, -152, 1, -20),
-		Position = UDim2.new(0, 142, 0, 10),
+		Size = UDim2.new(1, -154, 1, -20),
+		Position = UDim2.new(0, 144, 0, 10),
 		BackgroundTransparency = 1,
 		ZIndex = 16,
 	}, card)
@@ -1970,7 +2090,7 @@ local function addCharacterProfileCard(parent)
 		BackgroundTransparency = 1,
 		Text = LocalPlayer.DisplayName,
 		Font = Enum.Font.GothamBlack,
-		TextSize = 15,
+		TextSize = 16,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextColor3 = Theme.Text,
 		TextTruncate = Enum.TextTruncate.AtEnd,
@@ -1979,7 +2099,7 @@ local function addCharacterProfileCard(parent)
 
 	make("TextLabel", {
 		Size = UDim2.new(1, 0, 0, 16),
-		Position = UDim2.new(0, 0, 0, 24),
+		Position = UDim2.new(0, 0, 0, 25),
 		BackgroundTransparency = 1,
 		Text = "@" .. LocalPlayer.Name,
 		Font = Enum.Font.GothamBold,
@@ -1992,9 +2112,9 @@ local function addCharacterProfileCard(parent)
 
 	make("Frame", {
 		Size = UDim2.new(1, 0, 0, 1),
-		Position = UDim2.new(0, 0, 0, 46),
+		Position = UDim2.new(0, 0, 0, 47),
 		BackgroundColor3 = Theme.BorderBright,
-		BackgroundTransparency = 0.35,
+		BackgroundTransparency = 0.25,
 		BorderSizePixel = 0,
 		ZIndex = 16,
 	}, infoHolder)
@@ -2007,15 +2127,15 @@ local function addCharacterProfileCard(parent)
 			ZIndex = 16,
 		}, infoHolder)
 		corner(box, 8)
-		stroke(box, Theme.BorderBright, 1, 0.3)
+		stroke(box, Theme.BorderBright, 1, 0.22)
 
 		local keyLbl = make("TextLabel", {
 			Size = UDim2.new(1, -14, 0, 12),
 			Position = UDim2.new(0, 8, 0, 4),
 			BackgroundTransparency = 1,
 			Text = tr(keyLang),
-			Font = Enum.Font.GothamMedium,
-			TextSize = 9,
+			Font = Enum.Font.GothamBold,
+			TextSize = 10,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextColor3 = Theme.SubText,
 			TextTruncate = Enum.TextTruncate.AtEnd,
@@ -2024,11 +2144,11 @@ local function addCharacterProfileCard(parent)
 
 		local valLbl = make("TextLabel", {
 			Size = UDim2.new(1, -14, 0, 16),
-			Position = UDim2.new(0, 8, 0, 16),
+			Position = UDim2.new(0, 8, 0, 17),
 			BackgroundTransparency = 1,
 			Text = initialVal,
-			Font = Enum.Font.GothamBold,
-			TextSize = 12,
+			Font = Enum.Font.GothamBlack,
+			TextSize = 13,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextColor3 = accentCol or Theme.Text,
 			TextTruncate = Enum.TextTruncate.AtEnd,
@@ -2039,16 +2159,16 @@ local function addCharacterProfileCard(parent)
 	end
 
 	local idKeyLbl = makeStatBox(
-		UDim2.new(0, 0, 0, 54),
-		UDim2.new(1, 0, 0, 36),
+		UDim2.new(0, 0, 0, 55),
+		UDim2.new(1, 0, 0, 37),
 		"ProfileId",
 		tostring(LocalPlayer.UserId),
 		Theme.Text
 	)
 
 	local ageKeyLbl, ageValLbl = makeStatBox(
-		UDim2.new(0, 0, 0, 95),
-		UDim2.new(1, 0, 0, 36),
+		UDim2.new(0, 0, 0, 97),
+		UDim2.new(1, 0, 0, 37),
 		"ProfileAge",
 		tostring(LocalPlayer.AccountAge) .. tr("Days"),
 		Theme.Text
@@ -2056,8 +2176,8 @@ local function addCharacterProfileCard(parent)
 
 	local rigKeyLbl
 	rigKeyLbl, rigValLabel = makeStatBox(
-		UDim2.new(0, 0, 0, 136),
-		UDim2.new(0.46, -3, 0, 36),
+		UDim2.new(0, 0, 0, 139),
+		UDim2.new(0.46, -3, 0, 37),
 		"ProfileRig",
 		"R15",
 		Theme.Cyan
@@ -2065,8 +2185,8 @@ local function addCharacterProfileCard(parent)
 
 	local hpKeyLbl
 	hpKeyLbl, hpValLabel = makeStatBox(
-		UDim2.new(0.54, 0, 0, 136),
-		UDim2.new(0.46, 0, 0, 36),
+		UDim2.new(0.54, 0, 0, 139),
+		UDim2.new(0.46, 0, 0, 37),
 		"ProfileHp",
 		"100/100",
 		Theme.Green
@@ -2089,25 +2209,35 @@ local function addActionCard(parent, iconText, accentColor, titleKey, subtitleKe
 	local accent = accentColor or Theme.Blue
 
 	local card = make("Frame", {
-		Size = UDim2.new(1, 0, 0, 62),
+		Size = UDim2.new(1, 0, 0, 66),
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 		LayoutOrder = cardOrder,
 		ZIndex = 15,
 	}, parent)
 	corner(card, 10)
 	local cardGrad = addSurfaceGradient(card, Theme.BgCardTop, Theme.BgCardBot, 90)
-	local cardStroke = stroke(card, Theme.BorderBright, 1, 0.28)
-	addTopSheen(card, 17, 0.82)
+	local cardStroke = stroke(card, Theme.BorderBright, 1, 0.22)
+	addTopSheen(card, 17, 0.76)
+
+	local accentBar = make("Frame", {
+		Size = UDim2.new(0, 3, 1, -20),
+		Position = UDim2.new(0, 5, 0, 10),
+		BackgroundColor3 = accent,
+		BackgroundTransparency = 0.25,
+		BorderSizePixel = 0,
+		ZIndex = 16,
+	}, card)
+	corner(accentBar, 2)
 
 	local iconBox = make("Frame", {
-		Size = UDim2.fromOffset(40, 40),
-		Position = UDim2.new(0, 10, 0.5, -20),
+		Size = UDim2.fromOffset(42, 42),
+		Position = UDim2.new(0, 14, 0.5, -21),
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 		ZIndex = 16,
 	}, card)
 	corner(iconBox, 9)
-	addSurfaceGradient(iconBox, Color3.fromRGB(16, 24, 44), Theme.BgInput, 135)
-	stroke(iconBox, accent, 1.3, 0.22)
+	addSurfaceGradient(iconBox, Color3.fromRGB(16, 24, 46), Theme.BgInput, 135)
+	stroke(iconBox, accent, 1.4, 0.16)
 
 	make("TextLabel", {
 		Size = UDim2.fromScale(1, 1),
@@ -2120,12 +2250,12 @@ local function addActionCard(parent, iconText, accentColor, titleKey, subtitleKe
 	}, iconBox)
 
 	local titleLbl = make("TextLabel", {
-		Size = UDim2.new(1, -154, 0, 20),
-		Position = UDim2.new(0, 60, 0, 11),
+		Size = UDim2.new(1, -166, 0, 22),
+		Position = UDim2.new(0, 66, 0, 11),
 		BackgroundTransparency = 1,
 		Text = tr(titleKey),
 		Font = Enum.Font.GothamBold,
-		TextSize = 13,
+		TextSize = 14,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextColor3 = Theme.Text,
 		TextTruncate = Enum.TextTruncate.AtEnd,
@@ -2133,11 +2263,11 @@ local function addActionCard(parent, iconText, accentColor, titleKey, subtitleKe
 	}, card)
 
 	local subLbl = make("TextLabel", {
-		Size = UDim2.new(1, -154, 0, 16),
-		Position = UDim2.new(0, 60, 0, 33),
+		Size = UDim2.new(1, -166, 0, 18),
+		Position = UDim2.new(0, 66, 0, 35),
 		BackgroundTransparency = 1,
 		Text = tr(subtitleKey),
-		Font = Enum.Font.Gotham,
+		Font = Enum.Font.GothamMedium,
 		TextSize = 11,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextColor3 = Theme.SubText,
@@ -2146,22 +2276,22 @@ local function addActionCard(parent, iconText, accentColor, titleKey, subtitleKe
 	}, card)
 
 	local btnHost = make("Frame", {
-		Size = UDim2.fromOffset(86, 32),
-		Position = UDim2.new(1, -96, 0.5, -16),
+		Size = UDim2.fromOffset(88, 34),
+		Position = UDim2.new(1, -98, 0.5, -17),
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 		ZIndex = 16,
 	}, card)
 	corner(btnHost, 8)
 	addButtonGradient(btnHost, Theme.Cyan, Theme.RoyalBlue)
-	local btnStroke = stroke(btnHost, Theme.Cyan, 1, 0.32)
-	addTopSheen(btnHost, 17, 0.62)
+	local btnStroke = stroke(btnHost, Theme.Cyan, 1.1, 0.25)
+	addTopSheen(btnHost, 17, 0.56)
 	local bScale = make("UIScale", { Scale = 1 }, btnHost)
 
 	local btn = make("TextButton", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
 		Text = buttonKey and tr(buttonKey) or tr("CardExecute"),
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.GothamBlack,
 		TextSize = 12,
 		TextColor3 = Theme.Text,
 		AutoButtonColor = false,
@@ -2181,30 +2311,33 @@ local function addActionCard(parent, iconText, accentColor, titleKey, subtitleKe
 			ColorSequenceKeypoint.new(0, Theme.BgCardHover),
 			ColorSequenceKeypoint.new(1, Theme.BgCardBot),
 		})
-		playTween(cardStroke, 0.14, nil, nil, { Color = accent, Transparency = 0.05 })
+		playTween(cardStroke, 0.14, nil, nil, { Color = accent, Transparency = 0 })
+		playTween(accentBar, 0.14, nil, nil, { BackgroundTransparency = 0 })
 	end)
 	card.MouseLeave:Connect(function()
 		cardGrad.Color = ColorSequence.new({
 			ColorSequenceKeypoint.new(0, Theme.BgCardTop),
 			ColorSequenceKeypoint.new(1, Theme.BgCardBot),
 		})
-		playTween(cardStroke, 0.14, nil, nil, { Color = Theme.BorderBright, Transparency = 0.28 })
+		playTween(cardStroke, 0.14, nil, nil, { Color = Theme.BorderBright, Transparency = 0.22 })
+		playTween(accentBar, 0.14, nil, nil, { BackgroundTransparency = 0.25 })
 	end)
 	btn.MouseEnter:Connect(function()
 		playTween(btnStroke, 0.14, nil, nil, { Transparency = 0 })
-		playTween(bScale, 0.12, nil, nil, { Scale = 1.03 })
+		playTween(bScale, 0.12, nil, nil, { Scale = 1.04 })
 	end)
 	btn.MouseLeave:Connect(function()
-		playTween(btnStroke, 0.14, nil, nil, { Transparency = 0.32 })
+		playTween(btnStroke, 0.14, nil, nil, { Transparency = 0.25 })
 		playTween(bScale, 0.12, nil, nil, { Scale = 1 })
 	end)
 	btn.MouseButton1Down:Connect(function()
-		playTween(bScale, 0.08, nil, nil, { Scale = 0.93 })
+		playTween(bScale, 0.08, nil, nil, { Scale = 0.92 })
 	end)
 	btn.MouseButton1Up:Connect(function()
-		playTween(bScale, 0.12, Enum.EasingStyle.Back, nil, { Scale = 1.03 })
+		playTween(bScale, 0.14, Enum.EasingStyle.Back, nil, { Scale = 1.04 })
 	end)
 	btn.MouseButton1Click:Connect(function()
+		spawnRippleEffect(btnHost, Theme.Text, 17)
 		if onClick then
 			onClick()
 		end
@@ -2218,23 +2351,23 @@ local function addToggleCard(parent, titleKey, subtitleKey, initialState, onChan
 	local state = initialState
 
 	local card = make("Frame", {
-		Size = UDim2.new(1, 0, 0, 58),
+		Size = UDim2.new(1, 0, 0, 62),
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 		LayoutOrder = cardOrder,
 		ZIndex = 15,
 	}, parent)
 	corner(card, 10)
 	addSurfaceGradient(card, Theme.BgCardTop, Theme.BgCardBot, 90)
-	stroke(card, Theme.BorderBright, 1, 0.28)
-	addTopSheen(card, 17, 0.82)
+	stroke(card, Theme.BorderBright, 1, 0.22)
+	addTopSheen(card, 17, 0.76)
 
 	local titleLbl = make("TextLabel", {
-		Size = UDim2.new(1, -86, 0, 20),
+		Size = UDim2.new(1, -86, 0, 22),
 		Position = UDim2.new(0, 14, 0, 10),
 		BackgroundTransparency = 1,
 		Text = tr(titleKey),
 		Font = Enum.Font.GothamBold,
-		TextSize = 13,
+		TextSize = 14,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextColor3 = Theme.Text,
 		TextTruncate = Enum.TextTruncate.AtEnd,
@@ -2242,11 +2375,11 @@ local function addToggleCard(parent, titleKey, subtitleKey, initialState, onChan
 	}, card)
 
 	local subLbl = make("TextLabel", {
-		Size = UDim2.new(1, -86, 0, 16),
-		Position = UDim2.new(0, 14, 0, 31),
+		Size = UDim2.new(1, -86, 0, 18),
+		Position = UDim2.new(0, 14, 0, 33),
 		BackgroundTransparency = 1,
 		Text = tr(subtitleKey),
-		Font = Enum.Font.Gotham,
+		Font = Enum.Font.GothamMedium,
 		TextSize = 11,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextColor3 = Theme.SubText,
@@ -2260,15 +2393,16 @@ local function addToggleCard(parent, titleKey, subtitleKey, initialState, onChan
 	end)
 
 	local track = make("TextButton", {
-		Size = UDim2.fromOffset(50, 26),
-		Position = UDim2.new(1, -62, 0.5, -13),
+		Size = UDim2.fromOffset(52, 26),
+		Position = UDim2.new(1, -64, 0.5, -13),
 		BackgroundColor3 = state and Theme.Blue or Theme.SwitchOff,
 		Text = "",
 		AutoButtonColor = false,
 		ZIndex = 16,
 	}, card)
 	corner(track, 13)
-	local trackStroke = stroke(track, state and Theme.Cyan or Theme.BorderBright, 1.1, 0.25)
+	local trackStroke = stroke(track, state and Theme.Cyan or Theme.BorderBright, 1.2, 0.2)
+	local trackScale = make("UIScale", { Scale = 1 }, track)
 
 	local knob = make("Frame", {
 		Size = UDim2.fromOffset(20, 20),
@@ -2280,15 +2414,18 @@ local function addToggleCard(parent, titleKey, subtitleKey, initialState, onChan
 
 	track.MouseButton1Click:Connect(function()
 		state = not state
+		trackScale.Scale = 0.90
+		playTween(trackScale, 0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out, { Scale = 1 })
 		playTween(track, 0.18, nil, nil, {
 			BackgroundColor3 = state and Theme.Blue or Theme.SwitchOff,
 		})
 		playTween(trackStroke, 0.18, nil, nil, {
 			Color = state and Theme.Cyan or Theme.BorderBright,
 		})
-		playTween(knob, 0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {
+		playTween(knob, 0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {
 			Position = state and UDim2.new(1, -23, 0.5, -10) or UDim2.new(0, 3, 0.5, -10),
 		})
+		spawnBurstRing(track, state and Theme.Cyan or Theme.BorderBright, 13, 1.28, 0.3, 1.6)
 		if onChanged then
 			onChanged(state)
 		end
@@ -2297,11 +2434,10 @@ local function addToggleCard(parent, titleKey, subtitleKey, initialState, onChan
 	return card
 end
 
+-- 3 balanced primary tabs (Home, Scripts, Settings)
 local HomePage = addTab("Home", "🏠", "TabHome")
 local ScriptsPage = addTab("Scripts", "</>", "TabScripts")
-local GamesPage = addTab("Games", "🎮", "TabGames")
 local SettingsPage = addTab("Settings", "⚙", "TabSettings")
-local CreditsPage = addTab("Credits", "i", "TabCredits")
 
 addCharacterProfileCard(HomePage)
 
@@ -2345,30 +2481,6 @@ addActionCard(ScriptsPage, "UN", Theme.Green, "UniversalTitle", "UniversalSub", 
 	HubCallbacks.OnModuleAction("Universal Template")
 	setStatusRaw("Universal Active", Theme.Green)
 	notify("Universal", "Template callback triggered", Theme.Green)
-end)
-
-addActionCard(GamesPage, "G1", Theme.Cyan, "Game01Title", "Game01Sub", "CardExecute", function()
-	HubCallbacks.OnModuleAction("Game Module 01")
-	setStatusRaw("Game 01 Ready", Theme.Green)
-	notify("Games", "Game Module 01 triggered", Theme.Cyan)
-end)
-
-addActionCard(GamesPage, "G2", Theme.Blue, "Game02Title", "Game02Sub", "CardExecute", function()
-	HubCallbacks.OnModuleAction("Game Module 02")
-	setStatusRaw("Game 02 Ready", Theme.Green)
-	notify("Games", "Game Module 02 triggered", Theme.Blue)
-end)
-
-addActionCard(GamesPage, "G3", Theme.Red, "Game03Title", "Game03Sub", "CardExecute", function()
-	HubCallbacks.OnModuleAction("Game Module 03")
-	setStatusRaw("Game 03 Ready", Theme.Green)
-	notify("Games", "Game Module 03 triggered", Theme.Red)
-end)
-
-addActionCard(GamesPage, "AL", Theme.Green, "GameAllTitle", "GameAllSub", "CardExecute", function()
-	HubCallbacks.OnModuleAction("Universal Mode")
-	setStatusRaw("Universal Mode Ready", Theme.Green)
-	notify("Games", "Universal mode active", Theme.Green)
 end)
 
 addToggleCard(SettingsPage, "SetAnimTitle", "SetAnimSub", true, function(val)
@@ -2422,14 +2534,6 @@ addActionCard(SettingsPage, "RS", Theme.Red, "SetResetTitle", "SetResetSub", "Re
 	notify("E-404 Hub", tr("StatusPosReset"), Theme.Green)
 end)
 
-addActionCard(CreditsPage, "E4", Theme.Cyan, "E-404 Hub", "CredHubSub", "CredInfoBtn", function()
-	notify("E-404 Hub", tr("CredHubSub"), Theme.Cyan)
-end)
-
-addActionCard(CreditsPage, "UI", Theme.Blue, "CredCtrlTitle", "CredCtrlSub", "CredOkBtn", function()
-	setStatusKey("StatusReady", Theme.Green)
-end)
-
 task.defer(syncAllCanvases)
 
 local function applyLanguage(lang)
@@ -2458,6 +2562,7 @@ end)
 
 local isExecuting = false
 ExecuteBtn.MouseButton1Click:Connect(function()
+	spawnRippleEffect(ExecuteHost, Theme.Text, 15)
 	if isExecuting then
 		return
 	end
@@ -2503,28 +2608,39 @@ ExecuteBtn.MouseButton1Click:Connect(function()
 end)
 
 ClearBtn.MouseButton1Click:Connect(function()
+	spawnRippleEffect(ClearHost, Theme.Red, 15)
 	CodeInput.Text = ""
 	setStatusKey("StatusCleared", Theme.Cyan)
 end)
 
-local isOpen = true
+local isOpen = false
 local isAnimatingOpen = false
+local introFinished = false
 
 local function setMenuOpen(openState)
-	if isDestroyed or isAnimatingOpen then
+	if isDestroyed or isAnimatingOpen or not introFinished then
 		return
 	end
 	isOpen = openState
 	if openState then
 		isAnimatingOpen = true
 		updateScale()
+		if ToggleButton.Visible then
+			spawnBurstRing(ToggleButton, Theme.Cyan, 14, 1.48, 0.3, 2.4)
+		end
 		ToggleButton.Visible = false
 		MainFrame.Visible = true
 		if Config.Animations then
-			MainUIScale.Scale = targetBaseScale * 0.88
-			local tw = playTween(MainUIScale, 0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {
+			MainUIScale.Scale = targetBaseScale * 0.80
+			local tw = playTween(MainUIScale, 0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out, {
 				Scale = targetBaseScale,
 			})
+			spawnBurstRing(MainFrame, Theme.Cyan, 15, 1.07, 0.45, 2.6)
+			task.delay(0.08, function()
+				if not isDestroyed and MainFrame.Visible then
+					spawnBurstRing(MainFrame, Theme.Red, 15, 1.11, 0.5, 1.8)
+				end
+			end)
 			if tw then
 				tw.Completed:Connect(function()
 					isAnimatingOpen = false
@@ -2536,12 +2652,14 @@ local function setMenuOpen(openState)
 		else
 			MainUIScale.Scale = targetBaseScale
 			isAnimatingOpen = false
+			syncAllCanvases()
 		end
 	else
 		if Config.Animations then
 			isAnimatingOpen = true
-			local tw = playTween(MainUIScale, 0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In, {
-				Scale = targetBaseScale * 0.88,
+			spawnBurstRing(MainFrame, Theme.Blue, 15, 1.05, 0.25, 2)
+			local tw = playTween(MainUIScale, 0.2, Enum.EasingStyle.Back, Enum.EasingDirection.In, {
+				Scale = targetBaseScale * 0.82,
 			})
 			if tw then
 				tw.Completed:Connect(function()
@@ -2551,8 +2669,14 @@ local function setMenuOpen(openState)
 					MainFrame.Visible = false
 					MainUIScale.Scale = targetBaseScale
 					ToggleButton.Visible = true
-					ToggleScale.Scale = 0.88
-					playTween(ToggleScale, 0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out, { Scale = 1 })
+					ToggleScale.Scale = 0.62
+					playTween(ToggleScale, 0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out, { Scale = 1 })
+					spawnBurstRing(ToggleButton, Theme.Cyan, 14, 1.48, 0.42, 2.6)
+					task.delay(0.09, function()
+						if not isDestroyed and ToggleButton.Visible then
+							spawnBurstRing(ToggleButton, Theme.Red, 14, 1.65, 0.48, 1.8)
+						end
+					end)
 					isAnimatingOpen = false
 				end)
 			else
@@ -2612,7 +2736,7 @@ trackConn(UserInputService.InputBegan:Connect(function(input, gameProcessed)
 		end
 		return
 	end
-	if gameProcessed then
+	if gameProcessed or not introFinished then
 		return
 	end
 	if input.KeyCode == Config.ToggleKey then
@@ -2638,7 +2762,7 @@ local function addCornerResizeHandle(name, dirX, dirY, anchorX, anchorY, posUDim
 		Position = UDim2.new(dirX == -1 and 0 or 1, dirX == -1 and 2 or -2, dirY == -1 and 0 or 1, dirY == -1 and 2 or -2),
 		AnchorPoint = Vector2.new(dirX == -1 and 0 or 1, dirY == -1 and 0 or 1),
 		BackgroundColor3 = Theme.Cyan,
-		BackgroundTransparency = 0.4,
+		BackgroundTransparency = 0.35,
 		BorderSizePixel = 0,
 		ZIndex = 26,
 	}, hit)
@@ -2649,7 +2773,7 @@ local function addCornerResizeHandle(name, dirX, dirY, anchorX, anchorY, posUDim
 		Position = UDim2.new(dirX == -1 and 0 or 1, dirX == -1 and 2 or -2, dirY == -1 and 0 or 1, dirY == -1 and 2 or -2),
 		AnchorPoint = Vector2.new(dirX == -1 and 0 or 1, dirY == -1 and 0 or 1),
 		BackgroundColor3 = Theme.Cyan,
-		BackgroundTransparency = 0.4,
+		BackgroundTransparency = 0.35,
 		BorderSizePixel = 0,
 		ZIndex = 26,
 	}, hit)
@@ -2663,7 +2787,7 @@ local function addCornerResizeHandle(name, dirX, dirY, anchorX, anchorY, posUDim
 	local oppCornerY = 0
 
 	local function setHighlight(active)
-		local trVal = active and 0 or 0.4
+		local trVal = active and 0 or 0.35
 		playTween(hLine, 0.12, nil, nil, { BackgroundTransparency = trVal })
 		playTween(vLine, 0.12, nil, nil, { BackgroundTransparency = trVal })
 	end
@@ -2800,11 +2924,13 @@ do
 	local startPos = UDim2.new()
 
 	ToggleButton.MouseEnter:Connect(function()
-		playTween(ToggleScale, 0.14, Enum.EasingStyle.Back, nil, { Scale = 1.06 })
+		playTween(ToggleScale, 0.16, Enum.EasingStyle.Back, nil, { Scale = 1.08 })
+		playTween(toggleAuraStroke, 0.16, nil, nil, { Transparency = 0.25 })
 	end)
 
 	ToggleButton.MouseLeave:Connect(function()
-		playTween(ToggleScale, 0.14, nil, nil, { Scale = 1 })
+		playTween(ToggleScale, 0.16, nil, nil, { Scale = 1 })
+		playTween(toggleAuraStroke, 0.16, nil, nil, { Transparency = 0.68 })
 	end)
 
 	ToggleButton.InputBegan:Connect(function(input)
@@ -2816,7 +2942,7 @@ do
 			activeInput = input
 			dragStart = input.Position
 			startPos = ToggleButton.Position
-			playTween(ToggleScale, 0.08, nil, nil, { Scale = 0.94 })
+			playTween(ToggleScale, 0.08, nil, nil, { Scale = 0.90 })
 		end
 	end)
 
@@ -2847,15 +2973,18 @@ do
 		if isSameTouch or isMouseRelease then
 			dragging = false
 			activeInput = nil
-			playTween(ToggleScale, 0.14, Enum.EasingStyle.Back, nil, { Scale = 1 })
+			playTween(ToggleScale, 0.16, Enum.EasingStyle.Back, nil, { Scale = 1 })
 			local dist = (input.Position - dragStart).Magnitude
 			if dist < 8 then
+				spawnRippleEffect(ToggleInnerStage, Theme.Cyan, 43)
 				setMenuOpen(true)
 			end
 		end
 	end))
 end
 
+local togglePulseClock = 0
+local shimmerCooldown = 0
 local neonConn
 neonConn = RunService.RenderStepped:Connect(function(dt)
 	if isDestroyed or not ScreenGui.Parent then
@@ -2866,7 +2995,19 @@ neonConn = RunService.RenderStepped:Connect(function(dt)
 	end
 	if Config.NeonFlow then
 		for _, grad in ipairs(NeonGradients) do
-			grad.Rotation = (grad.Rotation + dt * 45) % 360
+			grad.Rotation = (grad.Rotation + dt * 48) % 360
+		end
+	end
+	if ToggleButton.Visible then
+		togglePulseClock = togglePulseClock + dt
+		toggleAuraStroke.Transparency = 0.45 + 0.35 * (0.5 + 0.5 * math.sin(togglePulseClock * 3.4))
+		shimmerCooldown = shimmerCooldown + dt
+		if shimmerCooldown >= 2.2 then
+			shimmerCooldown = 0
+			ToggleShimmer.Position = UDim2.new(-0.8, 0, -0.3, 0)
+			playTween(ToggleShimmer, 0.65, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut, {
+				Position = UDim2.new(1.3, 0, -0.3, 0),
+			})
 		end
 	end
 end)
@@ -2887,6 +3028,14 @@ local function applyLogoAsset(assetId)
 	ToggleLogoImg.Image = assetId
 	ToggleLogoImg.Visible = true
 	ToggleLogoFallback.Visible = false
+
+	if IntroLogoImgRef and IntroLogoImgRef.Parent then
+		IntroLogoImgRef.Image = assetId
+		IntroLogoImgRef.Visible = true
+		if IntroLogoFallbackRef and IntroLogoFallbackRef.Parent then
+			IntroLogoFallbackRef.Visible = false
+		end
+	end
 end
 
 task.spawn(function()
@@ -2932,4 +3081,413 @@ task.spawn(function()
 end)
 
 selectTab("Home")
-notify("E-404 Hub", tr("LoadedMsg") .. Config.ToggleKey.Name, Theme.Cyan)
+
+-- Cinematic 8-second Launch Intro synced with MP3 soundtrack
+local function playIntroAndRevealMenu()
+	local IntroLayer = make("Frame", {
+		Name = "IntroLayer",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.fromRGB(4, 6, 14),
+		BackgroundTransparency = 1,
+		ClipsDescendants = true,
+		ZIndex = 100,
+	}, ScreenGui)
+
+	local introBgGrad = addSurfaceGradient(IntroLayer, Color3.fromRGB(8, 12, 26), Color3.fromRGB(3, 5, 11), 135)
+
+	-- Subtle cyber grid lines
+	for i = 1, 6 do
+		make("Frame", {
+			Size = UDim2.new(1, 0, 0, 1),
+			Position = UDim2.new(0, 0, i / 7, 0),
+			BackgroundColor3 = Theme.Cyan,
+			BackgroundTransparency = 0.92,
+			BorderSizePixel = 0,
+			ZIndex = 101,
+		}, IntroLayer)
+	end
+
+	local BeamCyan = make("Frame", {
+		Size = UDim2.new(0.45, 0, 0, 2),
+		Position = UDim2.new(-0.5, 0, 0.28, 0),
+		BackgroundColor3 = Theme.Cyan,
+		BackgroundTransparency = 0.2,
+		BorderSizePixel = 0,
+		ZIndex = 102,
+	}, IntroLayer)
+	make("UIGradient", {
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.5, 0),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+	}, BeamCyan)
+
+	local BeamRed = make("Frame", {
+		Size = UDim2.new(0.45, 0, 0, 2),
+		Position = UDim2.new(1.1, 0, 0.72, 0),
+		BackgroundColor3 = Theme.Red,
+		BackgroundTransparency = 0.2,
+		BorderSizePixel = 0,
+		ZIndex = 102,
+	}, IntroLayer)
+	make("UIGradient", {
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.5, 0),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+	}, BeamRed)
+
+	local IntroStage = make("Frame", {
+		Size = UDim2.fromOffset(500, 286),
+		Position = UDim2.fromScale(0.5, 0.5),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+		BackgroundTransparency = 1,
+		ClipsDescendants = false,
+		ZIndex = 105,
+	}, IntroLayer)
+	corner(IntroStage, 18)
+	addSurfaceGradient(IntroStage, Color3.fromRGB(16, 24, 46), Color3.fromRGB(7, 10, 20), 135)
+	local introStageStroke = addNeonBorder(IntroStage, 2.2, 20)
+	introStageStroke.Transparency = 1
+
+	local introScale = make("UIScale", { Scale = 0.7 }, IntroStage)
+
+	local function syncIntroScale()
+		local vp = getViewportSize()
+		return math.clamp(math.min(vp.X / 590, vp.Y / 350), 0.68, 1.32)
+	end
+
+	local IntroLogoBox = make("Frame", {
+		Size = UDim2.fromOffset(88, 88),
+		Position = UDim2.new(0.5, -44, 0, 22),
+		BackgroundColor3 = Theme.BgInput,
+		ClipsDescendants = true,
+		ZIndex = 108,
+	}, IntroStage)
+	corner(IntroLogoBox, 18)
+	local introLogoStroke = addNeonBorder(IntroLogoBox, 2.4, 30)
+	local introLogoScale = make("UIScale", { Scale = 0.1 }, IntroLogoBox)
+
+	IntroLogoImgRef = make("ImageLabel", {
+		Size = UDim2.new(1, -6, 1, -6),
+		Position = UDim2.fromOffset(3, 3),
+		BackgroundTransparency = 1,
+		ScaleType = Enum.ScaleType.Fit,
+		Image = TopLogoImg.Visible and TopLogoImg.Image or "",
+		Visible = TopLogoImg.Visible,
+		ZIndex = 109,
+	}, IntroLogoBox)
+	corner(IntroLogoImgRef, 15)
+
+	IntroLogoFallbackRef = make("TextLabel", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Text = "E4",
+		Font = Enum.Font.GothamBlack,
+		TextSize = 34,
+		TextColor3 = Theme.Cyan,
+		Visible = not TopLogoImg.Visible,
+		ZIndex = 109,
+	}, IntroLogoBox)
+
+	local IntroTitleGlow = make("TextLabel", {
+		Size = UDim2.new(1, -24, 0, 46),
+		Position = UDim2.new(0, 14, 0, 124),
+		BackgroundTransparency = 1,
+		Text = "",
+		Font = Enum.Font.GothamBlack,
+		TextSize = 34,
+		TextColor3 = Theme.Cyan,
+		TextTransparency = 0.55,
+		ZIndex = 107,
+	}, IntroStage)
+
+	local IntroTitle = make("TextLabel", {
+		Size = UDim2.new(1, -24, 0, 46),
+		Position = UDim2.new(0, 12, 0, 122),
+		BackgroundTransparency = 1,
+		Text = "",
+		Font = Enum.Font.GothamBlack,
+		TextSize = 34,
+		TextColor3 = Theme.Text,
+		ZIndex = 109,
+	}, IntroStage)
+
+	local IntroScriptTag = make("TextLabel", {
+		Size = UDim2.new(1, -36, 0, 22),
+		Position = UDim2.new(0, 18, 0, 170),
+		BackgroundTransparency = 1,
+		Text = "",
+		Font = Enum.Font.GothamBold,
+		TextSize = 13,
+		TextColor3 = Theme.Cyan,
+		ZIndex = 109,
+	}, IntroStage)
+
+	local IntroProgressTrack = make("Frame", {
+		Size = UDim2.fromOffset(310, 6),
+		Position = UDim2.new(0.5, -155, 0, 212),
+		BackgroundColor3 = Theme.BgInput,
+		ClipsDescendants = true,
+		ZIndex = 108,
+	}, IntroStage)
+	corner(IntroProgressTrack, 3)
+	local introProgressStroke = stroke(IntroProgressTrack, Theme.BorderBright, 1, 0.35)
+
+	local IntroProgressFill = make("Frame", {
+		Size = UDim2.new(0, 0, 1, 0),
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+		BorderSizePixel = 0,
+		ZIndex = 109,
+	}, IntroProgressTrack)
+	corner(IntroProgressFill, 3)
+	addButtonGradient(IntroProgressFill, Theme.Cyan, Theme.Red)
+
+	local IntroPhaseLabel = make("TextLabel", {
+		Size = UDim2.fromOffset(220, 18),
+		Position = UDim2.new(0.5, -155, 0, 226),
+		BackgroundTransparency = 1,
+		Text = tr("IntroPhase1"),
+		Font = Enum.Font.GothamBold,
+		TextSize = 11,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextColor3 = Theme.SubText,
+		ZIndex = 109,
+	}, IntroStage)
+
+	local IntroPercentLabel = make("TextLabel", {
+		Size = UDim2.fromOffset(90, 18),
+		Position = UDim2.new(0.5, 65, 0, 226),
+		BackgroundTransparency = 1,
+		Text = "0%",
+		Font = Enum.Font.GothamBlack,
+		TextSize = 11,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		TextColor3 = Theme.Cyan,
+		ZIndex = 109,
+	}, IntroStage)
+
+	local function playSoundNow(assetId)
+		if isDestroyed or not assetId or activeIntroSound then
+			return
+		end
+		local snd = make("Sound", {
+			Name = "E404HubIntroAudio",
+			SoundId = assetId,
+			Volume = 0.85,
+			Looped = false,
+		}, SoundService)
+		activeIntroSound = snd
+		pcall(function()
+			snd:Play()
+		end)
+	end
+
+	-- Start sound immediately if already resolved, or launch as soon as download completes
+	if introAudioAssetReady then
+		playSoundNow(introAudioAssetReady)
+	else
+		task.spawn(function()
+			local waitStart = os.clock()
+			while not introAudioLoadDone and (os.clock() - waitStart) < 3.5 and not isDestroyed and not introFinished do
+				task.wait(0.05)
+			end
+			if introAudioAssetReady and not isDestroyed and not introFinished then
+				playSoundNow(introAudioAssetReady)
+			end
+		end)
+	end
+
+	local targetStageScale = syncIntroScale()
+	introScale.Scale = targetStageScale * 0.78
+
+	TweenService:Create(IntroLayer, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		BackgroundTransparency = 0.14,
+	}):Play()
+	TweenService:Create(IntroStage, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		BackgroundTransparency = 0.08,
+	}):Play()
+	TweenService:Create(introStageStroke, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Transparency = 0.05,
+	}):Play()
+	TweenService:Create(introScale, TweenInfo.new(0.55, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+		Scale = targetStageScale,
+	}):Play()
+	TweenService:Create(introLogoScale, TweenInfo.new(0.65, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+		Scale = 1,
+	}):Play()
+
+	spawnBurstRing(IntroLogoBox, Theme.Cyan, 18, 1.85, 0.75, 2.8)
+	TweenService:Create(BeamCyan, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), {
+		Position = UDim2.new(1.1, 0, 0.28, 0),
+	}):Play()
+	TweenService:Create(BeamRed, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), {
+		Position = UDim2.new(-0.55, 0, 0.72, 0),
+	}):Play()
+
+	local fullTitle = "E-404 HUB"
+	local fullScriptTag = tr("IntroScriptLabel")
+	local introStart = os.clock()
+	local didShock1 = false
+	local didShock2 = false
+	local didShock3 = false
+	local didPhase4 = false
+
+	local introConn
+	introConn = RunService.RenderStepped:Connect(function()
+		if isDestroyed or introFinished then
+			if introConn and introConn.Connected then
+				introConn:Disconnect()
+			end
+			return
+		end
+
+		local elapsed = os.clock() - introStart
+		local progress = math.clamp(elapsed / INTRO_DURATION, 0, 1)
+
+		introBgGrad.Rotation = (135 + elapsed * 24) % 360
+		IntroProgressFill.Size = UDim2.new(progress, 0, 1, 0)
+		IntroPercentLabel.Text = string.format("%d%%", math.floor(progress * 100))
+
+		-- Typewriter title reveal (0.4s -> 2.4s)
+		local titleCount = math.clamp(math.floor(((elapsed - 0.35) / 1.6) * #fullTitle), 0, #fullTitle)
+		local shownTitle = string.sub(fullTitle, 1, titleCount)
+		IntroTitle.Text = shownTitle
+		IntroTitleGlow.Text = shownTitle
+
+		-- Subtle kinetic glitch glow on beat windows
+		if (elapsed > 1.8 and elapsed < 2.2) or (elapsed > 4.2 and elapsed < 4.55) or (elapsed > 6.6 and elapsed < 6.95) then
+			local jx = math.sin(elapsed * 90) * 3
+			local jy = math.cos(elapsed * 75) * 1.5
+			IntroTitleGlow.Position = UDim2.new(0, 14 + jx, 0, 124 + jy)
+			IntroTitleGlow.TextColor3 = math.floor(elapsed * 20) % 2 == 0 and Theme.Red or Theme.Cyan
+		else
+			IntroTitleGlow.Position = UDim2.new(0, 14, 0, 124)
+			IntroTitleGlow.TextColor3 = Theme.Cyan
+		end
+
+		-- Typewriter script tagline (2.2s -> 4.6s)
+		local tagCount = math.clamp(math.floor(((elapsed - 2.1) / 2.2) * #fullScriptTag), 0, #fullScriptTag)
+		IntroScriptTag.Text = string.sub(fullScriptTag, 1, tagCount)
+
+		if elapsed >= 1.9 and not didShock1 then
+			didShock1 = true
+			IntroPhaseLabel.Text = tr("IntroPhase2")
+			spawnBurstRing(IntroLogoBox, Theme.Red, 18, 2.0, 0.7, 2.4)
+			BeamCyan.Position = UDim2.new(-0.5, 0, 0.28, 0)
+			TweenService:Create(BeamCyan, TweenInfo.new(1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), {
+				Position = UDim2.new(1.1, 0, 0.28, 0),
+			}):Play()
+		end
+
+		if elapsed >= 4.2 and not didShock2 then
+			didShock2 = true
+			IntroPhaseLabel.Text = tr("IntroPhase3")
+			spawnBurstRing(IntroStage, Theme.Cyan, 18, 1.15, 0.75, 2.4)
+			BeamRed.Position = UDim2.new(1.1, 0, 0.72, 0)
+			TweenService:Create(BeamRed, TweenInfo.new(1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), {
+				Position = UDim2.new(-0.55, 0, 0.72, 0),
+			}):Play()
+		end
+
+		if elapsed >= 6.4 and not didShock3 then
+			didShock3 = true
+			spawnBurstRing(IntroLogoBox, Theme.Cyan, 18, 2.1, 0.7, 2.8)
+			spawnBurstRing(IntroStage, Theme.Red, 18, 1.18, 0.8, 2.4)
+		end
+
+		if elapsed >= 7.3 and not didPhase4 then
+			didPhase4 = true
+			IntroPhaseLabel.Text = tr("IntroPhase4")
+			IntroPhaseLabel.TextColor3 = Theme.Green
+			IntroPercentLabel.TextColor3 = Theme.Green
+		end
+
+		-- Finish synced with ~8s audio end (capped between 7.8s and 9.2s)
+		local audioEnded = (not activeIntroSound) or (not activeIntroSound.IsPlaying)
+		if (elapsed >= 7.8 and audioEnded) or elapsed >= 9.2 then
+			introFinished = true
+			if introConn and introConn.Connected then
+				introConn:Disconnect()
+			end
+
+			spawnBurstRing(IntroStage, Theme.Cyan, 18, 1.24, 0.45, 3.0)
+			TweenService:Create(introScale, TweenInfo.new(0.42, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+				Scale = targetStageScale * 1.14,
+			}):Play()
+			TweenService:Create(IntroStage, TweenInfo.new(0.38, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				BackgroundTransparency = 1,
+			}):Play()
+			TweenService:Create(introStageStroke, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				Transparency = 1,
+			}):Play()
+			TweenService:Create(introLogoStroke, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				Transparency = 1,
+			}):Play()
+			TweenService:Create(IntroLogoBox, TweenInfo.new(0.32, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				BackgroundTransparency = 1,
+			}):Play()
+			if IntroLogoImgRef and IntroLogoImgRef.Parent then
+				TweenService:Create(IntroLogoImgRef, TweenInfo.new(0.32, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+					ImageTransparency = 1,
+				}):Play()
+			end
+			if IntroLogoFallbackRef and IntroLogoFallbackRef.Parent then
+				TweenService:Create(IntroLogoFallbackRef, TweenInfo.new(0.32, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+					TextTransparency = 1,
+				}):Play()
+			end
+			TweenService:Create(IntroTitle, TweenInfo.new(0.32, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				TextTransparency = 1,
+			}):Play()
+			TweenService:Create(IntroTitleGlow, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				TextTransparency = 1,
+			}):Play()
+			TweenService:Create(IntroScriptTag, TweenInfo.new(0.32, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				TextTransparency = 1,
+			}):Play()
+			TweenService:Create(IntroProgressTrack, TweenInfo.new(0.32, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				BackgroundTransparency = 1,
+			}):Play()
+			TweenService:Create(introProgressStroke, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				Transparency = 1,
+			}):Play()
+			TweenService:Create(IntroProgressFill, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				BackgroundTransparency = 1,
+			}):Play()
+			TweenService:Create(IntroPhaseLabel, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				TextTransparency = 1,
+			}):Play()
+			TweenService:Create(IntroPercentLabel, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				TextTransparency = 1,
+			}):Play()
+			TweenService:Create(IntroLayer, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				BackgroundTransparency = 1,
+			}):Play()
+
+			setMenuOpen(true)
+			notify("E-404 Hub", tr("LoadedMsg") .. Config.ToggleKey.Name, Theme.Cyan)
+
+			task.delay(0.48, function()
+				if IntroLayer and IntroLayer.Parent then
+					IntroLayer:Destroy()
+				end
+				IntroLogoImgRef = nil
+				IntroLogoFallbackRef = nil
+				if activeIntroSound then
+					pcall(function()
+						activeIntroSound:Stop()
+						activeIntroSound:Destroy()
+					end)
+					activeIntroSound = nil
+				end
+			end)
+		end
+	end)
+	trackConn(introConn)
+end
+
+playIntroAndRevealMenu()
