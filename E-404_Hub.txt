@@ -580,8 +580,8 @@ local ToggleLogoFallback = make("TextLabel", {
 
 local ToggleScale = make("UIScale", { Scale = 1 }, ToggleButton)
 
-local MAIN_WIDTH = 760
-local MAIN_HEIGHT = 456
+local MAIN_WIDTH = 768
+local MAIN_HEIGHT = 466
 local CORE_TOP_SAFE = 52
 
 local MainFrame = make("Frame", {
@@ -693,7 +693,7 @@ end
 
 local TopBar = make("Frame", {
 	Name = "TopBar",
-	Size = UDim2.new(1, -14, 0, 52),
+	Size = UDim2.new(1, -14, 0, 58),
 	Position = UDim2.new(0, 7, 0, 7),
 	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 	BorderSizePixel = 0,
@@ -722,14 +722,14 @@ make("UIGradient", {
 
 local TopLogoFrame = make("Frame", {
 	Name = "TopLogoFrame",
-	Size = UDim2.fromOffset(40, 40),
-	Position = UDim2.new(0, 8, 0.5, -20),
+	Size = UDim2.fromOffset(48, 48),
+	Position = UDim2.new(0, 8, 0.5, -24),
 	BackgroundColor3 = Theme.BgInput,
 	ClipsDescendants = true,
 	ZIndex = 14,
 }, TopBar)
-corner(TopLogoFrame, 10)
-local topLogoStroke = stroke(TopLogoFrame, Color3.fromRGB(255, 255, 255), 1.4, 0.15)
+corner(TopLogoFrame, 11)
+local topLogoStroke = stroke(TopLogoFrame, Color3.fromRGB(255, 255, 255), 1.5, 0.12)
 make("UIGradient", {
 	Color = ColorSequence.new({
 		ColorSequenceKeypoint.new(0, Theme.Cyan),
@@ -741,29 +741,29 @@ make("UIGradient", {
 
 local TopLogoImg = make("ImageLabel", {
 	Name = "TopLogoImg",
-	Size = UDim2.new(1, -4, 1, -4),
-	Position = UDim2.fromOffset(2, 2),
+	Size = UDim2.new(1, -2, 1, -2),
+	Position = UDim2.fromOffset(1, 1),
 	BackgroundTransparency = 1,
 	ScaleType = Enum.ScaleType.Fit,
 	Image = "",
 	Visible = false,
 	ZIndex = 15,
 }, TopLogoFrame)
-corner(TopLogoImg, 8)
+corner(TopLogoImg, 10)
 
 local TopLogoFallback = make("TextLabel", {
 	Size = UDim2.fromScale(1, 1),
 	BackgroundTransparency = 1,
 	Text = "E4",
 	Font = Enum.Font.GothamBlack,
-	TextSize = 16,
+	TextSize = 18,
 	TextColor3 = Theme.Cyan,
 	ZIndex = 15,
 }, TopLogoFrame)
 
 make("Frame", {
-	Size = UDim2.fromOffset(1, 24),
-	Position = UDim2.new(0, 56, 0.5, -12),
+	Size = UDim2.fromOffset(1, 28),
+	Position = UDim2.new(0, 64, 0.5, -14),
 	BackgroundColor3 = Theme.BorderBright,
 	BackgroundTransparency = 0.25,
 	BorderSizePixel = 0,
@@ -772,11 +772,11 @@ make("Frame", {
 
 make("TextLabel", {
 	Size = UDim2.new(0, 260, 1, 0),
-	Position = UDim2.new(0, 66, 0, 0),
+	Position = UDim2.new(0, 74, 0, 0),
 	BackgroundTransparency = 1,
 	Text = "E-404 Hub",
 	Font = Enum.Font.GothamBlack,
-	TextSize = 16,
+	TextSize = 17,
 	TextXAlignment = Enum.TextXAlignment.Left,
 	TextColor3 = Theme.Text,
 	ZIndex = 14,
@@ -796,21 +796,27 @@ make("UIListLayout", {
 }, WindowControls)
 
 local function makeWindowButton(symbol, topBg, botBg, hoverTopBg, fg, borderHover, width)
-	local btn = make("TextButton", {
+	local host = make("Frame", {
 		Size = UDim2.fromOffset(width or 32, 32),
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-		Text = symbol,
-		Font = Enum.Font.GothamBold,
-		TextSize = 12,
-		TextColor3 = fg,
-		AutoButtonColor = false,
 		ZIndex = 14,
 	}, WindowControls)
-	corner(btn, 8)
-	local grad = addSurfaceGradient(btn, topBg, botBg, 90)
-	local st = stroke(btn, Theme.BorderBright, 1, 0.2)
-	addTopSheen(btn, 15, 0.78)
-	local wScale = make("UIScale", { Scale = 1 }, btn)
+	corner(host, 8)
+	local grad = addSurfaceGradient(host, topBg, botBg, 90)
+	local st = stroke(host, Theme.BorderBright, 1, 0.2)
+	addTopSheen(host, 15, 0.78)
+	local wScale = make("UIScale", { Scale = 1 }, host)
+
+	local btn = make("TextButton", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Text = symbol,
+		Font = Enum.Font.GothamBold,
+		TextSize = 13,
+		TextColor3 = fg,
+		AutoButtonColor = false,
+		ZIndex = 16,
+	}, host)
 
 	btn.MouseEnter:Connect(function()
 		grad.Color = ColorSequence.new({
@@ -841,15 +847,15 @@ local CloseBtn = makeWindowButton("X", Color3.fromRGB(64, 18, 32), Color3.fromRG
 
 local Body = make("Frame", {
 	Name = "Body",
-	Size = UDim2.new(1, -14, 1, -110),
-	Position = UDim2.new(0, 7, 0, 65),
+	Size = UDim2.new(1, -14, 1, -116),
+	Position = UDim2.new(0, 7, 0, 71),
 	BackgroundTransparency = 1,
 	ZIndex = 11,
 }, MainFrame)
 
 local Sidebar = make("Frame", {
 	Name = "Sidebar",
-	Size = UDim2.new(0, 148, 1, 0),
+	Size = UDim2.new(0, 152, 1, 0),
 	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 	ZIndex = 12,
 }, Body)
@@ -859,8 +865,8 @@ stroke(Sidebar, Theme.BorderBright, 1, 0.28)
 addTopSheen(Sidebar, 14, 0.82)
 
 local TabButtonsHolder = make("Frame", {
-	Size = UDim2.new(1, -16, 1, -72),
-	Position = UDim2.new(0, 8, 0, 10),
+	Size = UDim2.new(1, -16, 1, -112),
+	Position = UDim2.new(0, 8, 0, 8),
 	BackgroundTransparency = 1,
 	ZIndex = 14,
 }, Sidebar)
@@ -871,40 +877,72 @@ make("UIListLayout", {
 }, TabButtonsHolder)
 
 local SidebarBrand = make("Frame", {
-	Size = UDim2.new(1, -16, 0, 44),
-	Position = UDim2.new(0, 8, 1, -52),
+	Size = UDim2.new(1, -16, 0, 92),
+	Position = UDim2.new(0, 8, 1, -100),
 	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 	ZIndex = 13,
 }, Sidebar)
-corner(SidebarBrand, 9)
+corner(SidebarBrand, 10)
 addSurfaceGradient(SidebarBrand, Theme.BgCardTop, Theme.BgInput, 90)
-stroke(SidebarBrand, Theme.BorderBright, 1, 0.25)
+stroke(SidebarBrand, Theme.BorderBright, 1, 0.22)
 addTopSheen(SidebarBrand, 15, 0.8)
 
-make("Frame", {
-	Size = UDim2.new(0, 3, 0, 20),
-	Position = UDim2.new(0, 10, 0.5, -10),
-	BackgroundColor3 = Theme.Cyan,
-	BorderSizePixel = 0,
+local SidebarLogoFrame = make("Frame", {
+	Name = "SidebarLogoFrame",
+	Size = UDim2.fromOffset(56, 56),
+	Position = UDim2.new(0.5, -28, 0, 8),
+	BackgroundColor3 = Theme.BgInput,
+	ClipsDescendants = true,
 	ZIndex = 14,
 }, SidebarBrand)
+corner(SidebarLogoFrame, 12)
+local sideLogoStroke = stroke(SidebarLogoFrame, Color3.fromRGB(255, 255, 255), 1.4, 0.15)
+make("UIGradient", {
+	Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Theme.Cyan),
+		ColorSequenceKeypoint.new(0.55, Theme.Blue),
+		ColorSequenceKeypoint.new(1, Theme.Red),
+	}),
+	Rotation = 35,
+}, sideLogoStroke)
+
+local SidebarLogoImg = make("ImageLabel", {
+	Name = "SidebarLogoImg",
+	Size = UDim2.new(1, -2, 1, -2),
+	Position = UDim2.fromOffset(1, 1),
+	BackgroundTransparency = 1,
+	ScaleType = Enum.ScaleType.Fit,
+	Image = "",
+	Visible = false,
+	ZIndex = 15,
+}, SidebarLogoFrame)
+corner(SidebarLogoImg, 11)
+
+local SidebarLogoFallback = make("TextLabel", {
+	Size = UDim2.fromScale(1, 1),
+	BackgroundTransparency = 1,
+	Text = "E4",
+	Font = Enum.Font.GothamBlack,
+	TextSize = 20,
+	TextColor3 = Theme.Cyan,
+	ZIndex = 15,
+}, SidebarLogoFrame)
 
 make("TextLabel", {
-	Size = UDim2.new(1, -24, 1, 0),
-	Position = UDim2.new(0, 20, 0, 0),
+	Size = UDim2.new(1, -8, 0, 18),
+	Position = UDim2.new(0, 4, 1, -23),
 	BackgroundTransparency = 1,
 	Text = "E-404 Hub",
 	Font = Enum.Font.GothamBlack,
-	TextSize = 14,
-	TextXAlignment = Enum.TextXAlignment.Left,
+	TextSize = 12,
 	TextColor3 = Theme.Cyan,
 	ZIndex = 14,
 }, SidebarBrand)
 
 local CenterPanel = make("Frame", {
 	Name = "CenterPanel",
-	Size = UDim2.new(1, -390, 1, 0),
-	Position = UDim2.new(0, 156, 0, 0),
+	Size = UDim2.new(1, -396, 1, 0),
+	Position = UDim2.new(0, 160, 0, 0),
 	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 	ZIndex = 12,
 }, Body)
@@ -963,8 +1001,8 @@ local PagesHolder = make("Frame", {
 
 local RightPanel = make("Frame", {
 	Name = "RightPanel",
-	Size = UDim2.new(0, 226, 1, 0),
-	Position = UDim2.new(1, -226, 0, 0),
+	Size = UDim2.new(0, 228, 1, 0),
+	Position = UDim2.new(1, -228, 0, 0),
 	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 	ZIndex = 12,
 }, Body)
@@ -1056,22 +1094,28 @@ CodeInput.FocusLost:Connect(function()
 	playTween(EditorStroke, 0.15, nil, nil, { Color = Theme.BorderBright, Transparency = 0.25 })
 end)
 
-local ExecuteBtn = make("TextButton", {
+local ExecuteHost = make("Frame", {
 	Size = UDim2.new(1, -20, 0, 38),
 	Position = UDim2.new(0, 10, 1, -122),
 	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+	ZIndex = 14,
+}, RightPanel)
+corner(ExecuteHost, 9)
+local execStroke = stroke(ExecuteHost, Theme.Cyan, 1.2, 0.18)
+addButtonGradient(ExecuteHost, Color3.fromRGB(0, 186, 255), Color3.fromRGB(26, 82, 232))
+addTopSheen(ExecuteHost, 15, 0.55)
+local execScale = make("UIScale", { Scale = 1 }, ExecuteHost)
+
+local ExecuteBtn = make("TextButton", {
+	Size = UDim2.fromScale(1, 1),
+	BackgroundTransparency = 1,
 	Text = tr("Execute"),
 	Font = Enum.Font.GothamBlack,
 	TextSize = 13,
 	TextColor3 = Theme.Text,
 	AutoButtonColor = false,
-	ZIndex = 14,
-}, RightPanel)
-corner(ExecuteBtn, 9)
-local execStroke = stroke(ExecuteBtn, Theme.Cyan, 1.2, 0.18)
-addButtonGradient(ExecuteBtn, Color3.fromRGB(0, 186, 255), Color3.fromRGB(26, 82, 232))
-addTopSheen(ExecuteBtn, 15, 0.55)
-local execScale = make("UIScale", { Scale = 1 }, ExecuteBtn)
+	ZIndex = 16,
+}, ExecuteHost)
 
 ExecuteBtn.MouseEnter:Connect(function()
 	playTween(execStroke, 0.14, nil, nil, { Transparency = 0 })
@@ -1088,22 +1132,28 @@ ExecuteBtn.MouseButton1Up:Connect(function()
 	playTween(execScale, 0.12, Enum.EasingStyle.Back, nil, { Scale = 1.02 })
 end)
 
-local ClearBtn = make("TextButton", {
+local ClearHost = make("Frame", {
 	Size = UDim2.new(1, -20, 0, 30),
 	Position = UDim2.new(0, 10, 1, -78),
 	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+	ZIndex = 14,
+}, RightPanel)
+corner(ClearHost, 8)
+local clearGrad = addSurfaceGradient(ClearHost, Theme.BgCardTop, Theme.BgCardBot, 90)
+local clearStroke = stroke(ClearHost, Theme.BorderBright, 1, 0.25)
+addTopSheen(ClearHost, 15, 0.78)
+local clearScale = make("UIScale", { Scale = 1 }, ClearHost)
+
+local ClearBtn = make("TextButton", {
+	Size = UDim2.fromScale(1, 1),
+	BackgroundTransparency = 1,
 	Text = tr("Clear"),
 	Font = Enum.Font.GothamBold,
 	TextSize = 12,
 	TextColor3 = Theme.Text,
 	AutoButtonColor = false,
-	ZIndex = 14,
-}, RightPanel)
-corner(ClearBtn, 8)
-local clearGrad = addSurfaceGradient(ClearBtn, Theme.BgCardTop, Theme.BgCardBot, 90)
-local clearStroke = stroke(ClearBtn, Theme.BorderBright, 1, 0.25)
-addTopSheen(ClearBtn, 15, 0.78)
-local clearScale = make("UIScale", { Scale = 1 }, ClearBtn)
+	ZIndex = 16,
+}, ClearHost)
 
 ClearBtn.MouseEnter:Connect(function()
 	clearGrad.Color = ColorSequence.new({
@@ -1258,20 +1308,26 @@ make("UIListLayout", {
 }, SocialHolder)
 
 local function addSocialButton(labelText, fullName)
-	local b = make("TextButton", {
+	local host = make("Frame", {
 		Size = UDim2.fromOffset(30, 22),
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+		ZIndex = 14,
+	}, SocialHolder)
+	corner(host, 6)
+	local grad = addSurfaceGradient(host, Theme.BgCardTop, Theme.BgCardBot, 90)
+	local st = stroke(host, Theme.BorderBright, 1, 0.25)
+	local bScale = make("UIScale", { Scale = 1 }, host)
+
+	local b = make("TextButton", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
 		Text = labelText,
 		Font = Enum.Font.GothamBold,
 		TextSize = 10,
 		TextColor3 = Theme.SubText,
 		AutoButtonColor = false,
-		ZIndex = 14,
-	}, SocialHolder)
-	corner(b, 6)
-	local grad = addSurfaceGradient(b, Theme.BgCardTop, Theme.BgCardBot, 90)
-	local st = stroke(b, Theme.BorderBright, 1, 0.25)
-	local bScale = make("UIScale", { Scale = 1 }, b)
+		ZIndex = 16,
+	}, host)
 
 	b.MouseEnter:Connect(function()
 		grad.Color = ColorSequence.new({
@@ -2089,22 +2145,28 @@ local function addActionCard(parent, iconText, accentColor, titleKey, subtitleKe
 		ZIndex = 16,
 	}, card)
 
-	local btn = make("TextButton", {
+	local btnHost = make("Frame", {
 		Size = UDim2.fromOffset(86, 32),
 		Position = UDim2.new(1, -96, 0.5, -16),
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+		ZIndex = 16,
+	}, card)
+	corner(btnHost, 8)
+	addButtonGradient(btnHost, Theme.Cyan, Theme.RoyalBlue)
+	local btnStroke = stroke(btnHost, Theme.Cyan, 1, 0.32)
+	addTopSheen(btnHost, 17, 0.62)
+	local bScale = make("UIScale", { Scale = 1 }, btnHost)
+
+	local btn = make("TextButton", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
 		Text = buttonKey and tr(buttonKey) or tr("CardExecute"),
 		Font = Enum.Font.GothamBold,
 		TextSize = 12,
 		TextColor3 = Theme.Text,
 		AutoButtonColor = false,
-		ZIndex = 16,
-	}, card)
-	corner(btn, 8)
-	addButtonGradient(btn, Theme.Cyan, Theme.RoyalBlue)
-	local btnStroke = stroke(btn, Theme.Cyan, 1, 0.32)
-	addTopSheen(btn, 18, 0.62)
-	local bScale = make("UIScale", { Scale = 1 }, btn)
+		ZIndex = 18,
+	}, btnHost)
 
 	onLocale(function()
 		titleLbl.Text = tr(titleKey)
@@ -2235,11 +2297,11 @@ local function addToggleCard(parent, titleKey, subtitleKey, initialState, onChan
 	return card
 end
 
-local HomePage = addTab("Home", "◈", "TabHome")
+local HomePage = addTab("Home", "🏠", "TabHome")
 local ScriptsPage = addTab("Scripts", "</>", "TabScripts")
-local GamesPage = addTab("Games", "❖", "TabGames")
+local GamesPage = addTab("Games", "🎮", "TabGames")
 local SettingsPage = addTab("Settings", "⚙", "TabSettings")
-local CreditsPage = addTab("Credits", "ⓘ", "TabCredits")
+local CreditsPage = addTab("Credits", "i", "TabCredits")
 
 addCharacterProfileCard(HomePage)
 
@@ -2817,6 +2879,10 @@ local function applyLogoAsset(assetId)
 	TopLogoImg.Image = assetId
 	TopLogoImg.Visible = true
 	TopLogoFallback.Visible = false
+
+	SidebarLogoImg.Image = assetId
+	SidebarLogoImg.Visible = true
+	SidebarLogoFallback.Visible = false
 
 	ToggleLogoImg.Image = assetId
 	ToggleLogoImg.Visible = true
